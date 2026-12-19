@@ -1,4 +1,5 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import express from "express";
 import { RuntimeSnapshot, z } from "@devrescue/contracts";
 import type { ProbeResult } from "@devrescue/contracts";
@@ -32,7 +33,8 @@ type Logger = (event: {
   code: string;
   ok: boolean;
   revision: number | null;
-}) => void;
+  epoch: number | null;
+}) => void | Promise<void>;
 
 export function createDemoApp(
   config: DemoConfig,
@@ -56,27 +58,65 @@ export function createDemoApp(
       let result: ProbeResult;
       try {
         const snapshot = RuntimeSnapshot.parse(await readSnapshot());
-        const ok = leg !== "ready" || snapshot.config.readinessMode === "accepting";
+        const dependencyMs =
+          leg === "request" && (snapshot.scenario === "SCN-01" || snapshot.scenario === "SCN-03")
+            ? 400
+            : 0;
+        const timedOut = dependencyMs > snapshot.config.requestTimeoutMs;
+        if (dependencyMs) await delay(Math.min(dependencyMs, snapshot.config.requestTimeoutMs));
+        const ok = !timedOut && (leg !== "ready" || snapshot.config.readinessMode === "accepting");
         result = {
           ok,
           epoch: snapshot.epoch,
           configRevision: snapshot.configRevision,
-          code: ok ? "OK" : "READINESS_MISCONFIGURED",
+          code: ok ? "OK" : timedOut ? "REQUEST_TIMEOUT" : "READINESS_MISCONFIGURED",
         };
       } catch {
         result = { ok: false, epoch: null, configRevision: null, code: "RUNTIME_UNAVAILABLE" };
       }
       const correlation = req.get("x-correlation-id");
-      log({
+      await log({
         correlationId: z.uuid().safeParse(correlation).success ? correlation! : randomUUID(),
         code: result.code,
         ok: result.ok,
         revision: result.configRevision,
+        epoch: result.epoch,
       });
       res.status(result.ok ? 200 : 503).json(result);
     });
   }
   return app;
+}
+
+const logMessages: Record<string, string> = {
+  OK: "Synthetic probe passed",
+  REQUEST_TIMEOUT: "Synthetic dependency exceeded the configured request timeout",
+  READINESS_MISCONFIGURED: "Synthetic readiness configuration is misconfigured",
+};
+
+export async function sendProbeLog(config: DemoConfig, event: Parameters<Logger>[0]) {
+  if (event.ok || event.epoch === null || event.revision === null || !logMessages[event.code])
+    return;
+  try {
+    await fetch("http://127.0.0.1:" + config.API_PORT + "/internal/v1/logs", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + config.DEMO_TOKEN, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(250),
+      redirect: "error",
+      body: JSON.stringify({
+        id: randomUUID(),
+        epoch: event.epoch,
+        revision: event.revision,
+        correlationId: event.correlationId,
+        observedAt: new Date().toISOString(),
+        code: event.code,
+        severity: event.ok ? "info" : "warn",
+        message: logMessages[event.code],
+      }),
+    });
+  } catch {
+    // The authenticated telemetry sink is best-effort and cannot determine probe health.
+  }
 }
 
 export async function fetchSnapshot(config: DemoConfig) {

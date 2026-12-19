@@ -47,6 +47,8 @@ All rows use operator authentication and common errors. POST rows use receipt id
 
 ## Internal demo and probe contracts
 
+The Phase 4 [implemented route list](../phase-04-monitoring-ai-gateway.md#implemented-endpoints-and-events) includes monitoring and provider reads and a dedicated `POST /api/v1/ai/fixture-check` check. This endpoint carries no authority to create an incident analysis or apply a change. Phase 4 emits the existing incident invalidation plus typed `monitoring.changed` and `provider.changed` sequence notices.
+
 | Method and path | Interface and validation | Traceability |
 | --- | --- | --- |
 | `GET /internal/v1/runtime` on Express | Dedicated demo bearer token. Return `{epoch, configRevision, scenario, config}` from the fixed row. Reject any target selector. `401/403` on failed boundary, `503` when storage is unavailable. Safe to repeat. | FR-01, FR-06, AC-01, AC-05 |

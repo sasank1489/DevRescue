@@ -42,5 +42,11 @@ export function authorize(
 export function redact(message: string, secrets: readonly string[]) {
   let safe = message;
   for (const secret of secrets) if (secret) safe = safe.replaceAll(secret, "[REDACTED]");
-  return safe.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]").slice(0, 1024);
+  return safe
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]")
+    .replace(
+      /\b(?:AIza[A-Za-z0-9_-]{30,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[A-Za-z0-9_-]{16,})\b/g,
+      "[REDACTED]",
+    )
+    .slice(0, 1024);
 }

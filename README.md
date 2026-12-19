@@ -4,7 +4,7 @@ DevRescue is a planned incident detection, diagnosis, and recovery tool for solo
 
 When a service starts failing, developers often have to correlate scattered signals, make a change under pressure, and decide whether the service really recovered. DevRescue aims to tie those decisions to one incident record. It will correlate synthetic logs and health metrics, propose an evidence-linked configuration change, reproduce the failure and test the change in Docker, then ask an operator to approve applying the checked change to a local demo service. The timeline will record the health check after application and any rollback.
 
-**Phase 3 adds the local backend foundation.** The API, SQLite migration, demo probes, authenticated Socket.IO handshake, and minimal Next.js shell are in place. Monitoring, AI, sandbox validation, recovery workflows and the incident dashboard are later phases.
+**Phase 4 adds persistent monitoring, synthetic incident detection, and a fixture-first AI gateway.** The backend records evidence and publishes authenticated Socket.IO invalidations. Model diagnosis, sandbox validation, recovery, and the incident dashboard remain later phases.
 
 ## Local development
 
@@ -39,6 +39,8 @@ The workspace layout is `apps/web`, `apps/api`, `apps/demo` and `packages/contra
 
 For endpoint auth, migration findings and local verification, see the [Phase 3 foundation report](docs/phase-03-foundation.md).
 
+For synthetic controls, fixture failover, monitoring settings, and the manual free-provider setup, see the [Phase 4 report](docs/phase-04-monitoring-ai-gateway.md). The real-process check is `node scripts/smoke.mjs` after building contracts, API, and demo. It needs neither Docker nor provider credentials.
+
 ## Planned MVP
 
 - One local Node.js demo service, one operator, and three repeatable fixtures covering a timeout, a readiness misconfiguration, and a rejected recovery proposal.
@@ -55,4 +57,4 @@ For endpoint auth, migration findings and local verification, see the [Phase 3 f
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
 - [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Phase 4 requires developer approval of Phase 3.
+Phase 5 requires developer approval of Phase 4.

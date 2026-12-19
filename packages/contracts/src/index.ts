@@ -1,5 +1,6 @@
 import { z } from "zod";
 export { z };
+export * from "./phase4.js";
 export const ServiceId = z.uuid().brand<"ServiceId">();
 export const IncidentId = z.uuid().brand<"IncidentId">();
 export const RequestId = z.uuid();
@@ -81,6 +82,8 @@ export type ApiError = z.infer<typeof ApiError>;
 export type IncidentState = z.infer<typeof IncidentState>;
 export interface ServerEvents {
   "sync.ready": (data: { protocolVersion: 1 }) => void;
+  "monitoring.changed": (data: { seq: number; changedAt: string }) => void;
+  "provider.changed": (data: { seq: number; changedAt: string }) => void;
   "incident.changed": (data: {
     seq: number;
     incidentId: string | null;

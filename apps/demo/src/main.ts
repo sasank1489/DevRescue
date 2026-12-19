@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createDemoApp, fetchSnapshot, loadDemoConfig } from "./app.js";
+import { createDemoApp, fetchSnapshot, loadDemoConfig, sendProbeLog } from "./app.js";
 
 try {
   const config = loadDemoConfig();
@@ -8,7 +8,11 @@ try {
     createDemoApp(
       config,
       () => fetchSnapshot(config),
-      (event) => console.log(JSON.stringify({ event: "demo_probe", ...event })),
+      async (event) => {
+        if (process.env.LOG_LEVEL !== "silent" && (!event.ok || process.env.LOG_LEVEL === "info"))
+          console.log(JSON.stringify({ event: "demo_probe", ...event }));
+        await sendProbeLog(config, event);
+      },
     ),
   );
   server.setTimeout(5000, (socket) => socket.destroy());

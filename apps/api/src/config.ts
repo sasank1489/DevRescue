@@ -12,6 +12,13 @@ const secret = z
   .string()
   .regex(/^[A-Za-z0-9_-]{24,128}$/)
   .refine((value) => !value.startsWith("replace-with-"));
+const duration = (fallback: number, min: number, max: number) =>
+  z
+    .string()
+    .regex(/^\d+$/)
+    .default(String(fallback))
+    .transform(Number)
+    .pipe(z.number().int().min(min).max(max));
 const schema = z
   .object({
     API_HOST: z.literal("127.0.0.1").default("127.0.0.1"),
@@ -27,10 +34,17 @@ const schema = z
     OPERATOR_TOKEN: secret,
     DEMO_TOKEN: secret,
     LOG_LEVEL: LogLevel.default("info"),
-    AI_LIVE_ENABLED: z.literal("false").default("false"),
+    AI_LIVE_ENABLED: z.enum(["false", "true"]).default("false"),
+    AI_LIVE_ROUTES: z.string().max(8192).optional(),
+    AI_CACHE_TTL_MS: duration(600000, 1000, 3600000),
+    PROBE_INTERVAL_MS: duration(2000, 500, 60000),
+    PROBE_DEADLINE_MS: duration(1500, 500, 5000),
   })
   .refine((value) => value.OPERATOR_TOKEN !== value.DEMO_TOKEN, { path: ["DEMO_TOKEN"] })
-  .refine((value) => value.API_PORT !== value.DEMO_PORT, { path: ["DEMO_PORT"] });
+  .refine((value) => value.API_PORT !== value.DEMO_PORT, { path: ["DEMO_PORT"] })
+  .refine((value) => value.AI_LIVE_ENABLED === "false" || Boolean(value.AI_LIVE_ROUTES), {
+    path: ["AI_LIVE_ENABLED"],
+  });
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const result = schema.safeParse(env);
@@ -49,6 +63,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   ) {
     throw new Error("An isolated database path is required for this launch");
   }
-  return { ...config, DATABASE_PATH: databasePath };
+  return {
+    ...config,
+    DATABASE_PATH: databasePath,
+    providerSecrets: [env.GEMINI_API_KEY, env.GROQ_API_KEY, env.OPENROUTER_API_KEY].filter(
+      (value): value is string => Boolean(value),
+    ),
+  };
 }
 export type Config = ReturnType<typeof loadConfig>;

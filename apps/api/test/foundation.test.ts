@@ -106,7 +106,7 @@ describe("API", () => {
       .set("Host", host)
       .set("Origin", origin)
       .auth(operator, { type: "bearer" })
-      .expect(404);
+      .expect(415);
   });
   it("requires the dedicated credential and rejects browser/target inputs", async () => {
     database = await openDatabase(config().DATABASE_PATH);

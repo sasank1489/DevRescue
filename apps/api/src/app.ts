@@ -5,10 +5,18 @@ import { DEMO_ID, ProbeResult } from "@devrescue/contracts";
 import type { Config } from "./config.js";
 import type { Database } from "./db/database.js";
 import { authorize, HttpError } from "./security.js";
+import { actionsAllowed, phase4Routes } from "./phase4-routes.js";
+import type { Publish } from "./events.js";
+import { readBoundedJson } from "./bounded-json.js";
 
 export const API_VERSION = "0.1.0";
 
-export function createApp(config: Config, getDatabase: () => Database | undefined) {
+export function createApp(
+  config: Config,
+  getDatabase: () => Database | undefined,
+  publish: Publish = () => {},
+  stop?: AbortSignal,
+) {
   const app = express();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -42,11 +50,14 @@ export function createApp(config: Config, getDatabase: () => Database | undefine
       return next(new HttpError(403, "FORBIDDEN", "Origin is not allowed"));
     if (origin) res.vary("Origin").set("Access-Control-Allow-Origin", origin);
     if (req.method === "OPTIONS") {
-      if (!origin || !["GET", "HEAD"].includes(req.get("access-control-request-method") ?? ""))
+      if (
+        !origin ||
+        !["GET", "HEAD", "POST"].includes(req.get("access-control-request-method") ?? "")
+      )
         return next(new HttpError(403, "FORBIDDEN", "Preflight is not allowed"));
       res.set({
-        "Access-Control-Allow-Methods": "GET, HEAD",
-        "Access-Control-Allow-Headers": "Authorization",
+        "Access-Control-Allow-Methods": "GET, HEAD, POST",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type, Idempotency-Key",
       });
       return res.sendStatus(204);
     }
@@ -82,19 +93,21 @@ export function createApp(config: Config, getDatabase: () => Database | undefine
         signal: AbortSignal.timeout(1000),
         redirect: "error",
       });
-      const probe = ProbeResult.parse(await response.json());
+      const probe = ProbeResult.parse(await readBoundedJson(response, 2048));
       if (probe.epoch === snapshot.epoch && probe.configRevision === snapshot.configRevision)
         status = response.ok && probe.ok ? "healthy" : "unhealthy";
     } catch {
       /* Demo can be unavailable while storage is ready. */
     }
+    const database = getDatabase();
+    const current = database?.snapshot() ?? snapshot;
     send(res, {
       serviceId: DEMO_ID,
-      scenario: snapshot.scenario,
-      epoch: snapshot.epoch,
-      configRevision: snapshot.configRevision,
-      actionsAllowed: [],
-      status,
+      scenario: current.scenario,
+      epoch: current.epoch,
+      configRevision: current.configRevision,
+      actionsAllowed: database ? actionsAllowed(database) : [],
+      status: current.configRevision === snapshot.configRevision ? status : "unavailable",
     });
   });
   app.get(
@@ -106,6 +119,7 @@ export function createApp(config: Config, getDatabase: () => Database | undefine
       res.json(requireDatabase());
     },
   );
+  app.use(phase4Routes(config, getDatabase, publish, stop));
   app.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route not found")));
   const errors: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) return next(error);

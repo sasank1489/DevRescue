@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Phase 3 covers repository setup and the backend foundation. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
+Phase 4 covers the AI gateway, monitoring and incident detection. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
 
 ## Project and boundaries
 

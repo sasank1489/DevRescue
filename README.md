@@ -4,7 +4,40 @@ DevRescue is a planned incident detection, diagnosis, and recovery tool for solo
 
 When a service starts failing, developers often have to correlate scattered signals, make a change under pressure, and decide whether the service really recovered. DevRescue aims to tie those decisions to one incident record. It will correlate synthetic logs and health metrics, propose an evidence-linked configuration change, reproduce the failure and test the change in Docker, then ask an operator to approve applying the checked change to a local demo service. The timeline will record the health check after application and any rollback.
 
-**Phase 2 architecture is ready for developer review.** The repository contains requirements, technical designs, an environment feasibility report, and evidence guidance. The application, integrations, release tests, performance measurements, and runnable release are pending.
+**Phase 3 adds the local backend foundation.** The API, SQLite migration, demo probes, authenticated Socket.IO handshake, and minimal Next.js shell are in place. Monitoring, AI, sandbox validation, recovery workflows and the incident dashboard are later phases.
+
+## Local development
+
+Use Windows PowerShell, Node.js `24.19.0`, and npm `11.17.0`. Docker is optional for running this foundation. Start with roughly 1 GiB free RAM for install and build, and run expensive checks serially.
+
+```powershell
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Edit .env. Set distinct local OPERATOR_TOKEN and DEMO_TOKEN values.
+# Each token needs 24 to 128 letters, digits, underscores or hyphens.
+$env:NEXT_TELEMETRY_DISABLED = '1'
+npm run build
+npm run db:migrate
+npm run dev
+```
+
+`npm run dev` starts the built Express API and independent demo service. Press Ctrl+C to stop both. To run them separately, use `npm run start:api` and `npm run start:demo` from the root in separate terminals. `npm run dev:web` starts the minimal web shell on loopback. API startup automatically applies reviewed migrations and seeds the fixed synthetic service. The optional migration command acquires the normal API listener and requires the API port to be free. Runtime state is ignored by Git under `.devrescue-local/`.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3001/api/v1/health/live
+Invoke-RestMethod http://127.0.0.1:3001/api/v1/health/ready
+npm run typecheck
+npm run lint
+npm run format:check
+npm run db:verify
+npm run test:unit
+npm run test:integration
+npm test
+```
+
+The workspace layout is `apps/web`, `apps/api`, `apps/demo` and `packages/contracts`. Database migrations live in `apps/api/drizzle`. Foundation tests live beside the apps and in `tests/unit`. Repository utilities are in `scripts/`, CI in `.github/workflows/`, and future runner assets in `docker/`.
+
+For endpoint auth, migration findings and local verification, see the [Phase 3 foundation report](docs/phase-03-foundation.md).
 
 ## Planned MVP
 
@@ -22,4 +55,4 @@ When a service starts failing, developers often have to correlate scattered sign
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
 - [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Implementation requires developer approval of Phase 2.
+Phase 4 requires developer approval of Phase 3.

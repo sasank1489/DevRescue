@@ -17,6 +17,14 @@ Every operator POST requires `Idempotency-Key` as a UUID and carries the expecte
 | `429 LOCAL_LIMIT` | Local backpressure on intake. Apply bounded retry delay without creating more work. |
 | `503 LOCAL_UNAVAILABLE` | Persistence/startup unavailable or validation admission fenced for cleanup. An admitted Docker job that cannot start records a validation failure. An admitted diagnosis with no eligible route records AI unavailable. |
 
+## Foundation health and metadata
+
+| Method and path | Access | Response data |
+| --- | --- | --- |
+| `GET /api/v1/health/live` | Loopback host check | `{status:"healthy"}` if the HTTP process responds. |
+| `GET /api/v1/health/ready` | Loopback host check | `{status:"healthy"}` after a valid durable demo snapshot can be read, or `503 LOCAL_UNAVAILABLE`. Independent target health is reported by the demo status route. |
+| `GET /api/v1/meta` | Operator bearer token | `{name,version}`. |
+
 ## Operator API
 
 All rows use operator authentication and common errors. POST rows use receipt idempotency and enforce state checks server-side. GET routes are side-effect free. `version` is the incumbent incident state version, `epoch` is the current fixture epoch.

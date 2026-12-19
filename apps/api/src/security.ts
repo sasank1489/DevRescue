@@ -1,0 +1,46 @@
+import { timingSafeEqual } from "node:crypto";
+import type { RequestHandler } from "express";
+
+export function matchesToken(received: unknown, expected: string) {
+  if (typeof received !== "string" || received.length !== expected.length) return false;
+  const candidate = Buffer.from(received);
+  const target = Buffer.from(expected);
+  return candidate.length === target.length && timingSafeEqual(candidate, target);
+}
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function authorize(
+  token: string,
+  surface: "operator" | "internal",
+  origin: string,
+): RequestHandler {
+  return (req, _res, next) => {
+    const received = req.get("origin");
+    if (
+      (surface === "internal" && received !== undefined) ||
+      (surface === "operator" &&
+        (received !== undefined || !["GET", "HEAD"].includes(req.method)) &&
+        received !== origin)
+    ) {
+      return next(new HttpError(403, "FORBIDDEN", "Origin is not allowed"));
+    }
+    if (!matchesToken(req.get("authorization"), "Bearer " + token))
+      return next(new HttpError(401, "UNAUTHENTICATED", "Authentication required"));
+    next();
+  };
+}
+
+export function redact(message: string, secrets: readonly string[]) {
+  let safe = message;
+  for (const secret of secrets) if (secret) safe = safe.replaceAll(secret, "[REDACTED]");
+  return safe.replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]").slice(0, 1024);
+}

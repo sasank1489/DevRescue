@@ -1,0 +1,10 @@
+docs/
+codex-evidence/
+README.md
+AGENTS.md
+package-lock.json
+**/.next/
+**/dist/
+**/next-env.d.ts
+**/drizzle/
+.devrescue-local/

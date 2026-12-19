@@ -4,6 +4,7 @@ node_modules/
 out/
 dist/
 *.tsbuildinfo
+next-env.d.ts
 
 # Secrets and machine-local settings
 .env

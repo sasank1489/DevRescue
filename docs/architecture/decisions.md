@@ -1,0 +1,16 @@
+# Architecture decision records
+
+Status is proposed for developer review. These choices apply to the approved local MVP.
+
+| ID | Decision and alternatives | Rationale and trade-off |
+| --- | --- | --- |
+| ADR-01 | One modular Express backend plus Next.js and a separate demo process. Alternatives were microservices and embedding the demo inside the API. | One backend keeps transactions and local tooling manageable. A separate target makes live HTTP failure observable. A backend outage pauses product operations by design. |
+| ADR-02 | Backend-owned SQLite with Drizzle and a single connection. Alternatives were a remote database or direct demo access to the same file. | Zero infrastructure cost and atomic config/audit changes fit one operator. Enforce single-process ownership and test the bundled driver plus exact ORM/Kit pins. Node's built-in driver avoids a Windows addon when the verified RC works. |
+| ADR-03 | Verified free cloud AI for live diagnosis and no local model execution. Alternatives were local inference and a paid managed model. | This respects the hardware and cost limits. Live availability depends on accounts and free quotas. Only synthetic redacted evidence crosses the boundary. |
+| ADR-04 | Implement a small custom AI gateway with fixed adapters over `fetch`. Alternatives were provider calls directly from diagnosis and a hosted routing service as the sole gate. | Eligibility, provenance, budgets, breakers and cache behavior remain explicit and testable. The developer owns provider API adaptation. |
+| ADR-05 | Run a disposable, pinned Docker validation job on demand. Alternatives were running jobs on the host and maintaining a persistent worker container. | Reproduce the fixture with network and process isolation and low idle resource use. Docker startup, cleanup and Windows integration become release gates. |
+| ADR-06 | Require explicit approval of a passed immutable candidate and post-apply live verification. Alternatives were automatic apply and a suggested-fix-only UI. | Preserves human control and demonstrates actual guarded recovery. Approval and revision checks introduce deliberate workflow steps. |
+| ADR-07 | Select fixture or live mode per diagnosis. Alternatives were automatic fixture substitution and live-only execution. | Labeled fixtures support repeatable failure and zero-key CI. Live outage remains visible and any subsequent fixture request has separate provenance. |
+| ADR-08 | Submit a tagged keyless local release, subject to organizer confirmation. Alternatives were public hosting and a demo video alone. | Preserves Docker access and loopback controls with no hosting spend. Reviewers need a supported local environment and the organizer must confirm submission eligibility. |
+| ADR-09 | Use Socket.IO to invalidate REST snapshots. Alternatives were polling alone and replaying a durable queue through sockets. | Low-latency display with one authoritative query model. Refreshes add bounded reads on bursts and reconnect. |
+| ADR-10 | Durable intent, idempotent decisions, compare-and-set revisions and explicit reconciliation. Alternatives were replay-on-restart and direct mutable config files. | Atomic data updates remove an external write gap. Recovery state and observed service health can still diverge, so startup fences unfinished operations and asks the operator to reconcile. |

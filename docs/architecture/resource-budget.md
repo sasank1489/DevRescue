@@ -1,0 +1,16 @@
+# Resource budget
+
+The development target is a 2-core/4-thread Core i3 and 8 GB-class Windows host. The [feasibility report](feasibility-report.md) records actual hardware and the idle-time snapshot. The measured free RAM is a point-in-time reading, not an application benchmark. All allocations below are proposals until implementation measurements are collected.
+
+| Item | Starting budget or operating rule |
+| --- | --- |
+| Windows host | Approved MT-06 ceiling 7 GiB of total physical RAM used during the warm demo. Start with one browser window, one instance of each app and no concurrent build or scan. Close developer-owned idle workloads before sampling. Use 1-second host samples and retain both idle and peak readings. |
+| Docker/WSL2 | Engine reports 4 logical CPUs and about 3.69 GiB visible RAM. Its capacity is distinct from memory currently consumed. Keep current settings for the first benchmark. If memory pressure persists, evaluate a developer-approved 2.5–3 GiB WSL2 cap and two logical processors, then remeasure. |
+| Host app processes | Start with combined working-set target ≤ 768 MiB for a warm built dashboard, Express and demo. Measure the browser and Docker/WSL separately. Prefer the built dashboard for release rehearsal to avoid development compiler overhead. |
+| Sandbox | One active job. 512 MiB hard memory cap, 1 vCPU, 64 processes, bounded tmpfs and 64 KiB combined output. 60-second execution deadline, 15-second cleanup after completion or timeout, and 60 seconds from availability restoration after an interruption. [Sandbox constraints](sandbox-recovery.md) |
+| Tests and builds | Use one Playwright Chromium worker and one browser project initially. Run Docker integration, Next.js build and Trivy serially on this machine, or use standard public-repository GitHub-hosted CI. Keep a warm prebuilt validation image for normal runs. |
+| SQLite and cache | At most 100 incident records and 50 MiB managed telemetry payload. Start with 128 memory cache entries / 1 MiB, SQLite cache 256 entries / 4 MiB within the telemetry budget, and at most one diagnostic operation. Keep required current evidence and quota reservation rows through their lifecycle. Monitor DB, WAL, backups and cache separately. |
+| Disk | Keep at least 10 GiB free on the development drive before first install/image build as a planning floor. Measure dependencies, browser downloads, images and report artifacts separately. Preserve a single planned validation image and bounded local logs/backups instead of pruning unrelated developer resources. |
+| Analysis and monitoring | Two-second monitor cadence and ≤ 1.5 s sample deadline as proposed wiring. Diagnosis ≤ 15 seconds with at most two attempts. Bounded request/output and one diagnostics workflow prevent backlog while detection continues. |
+
+Benchmark the tagged release with all three scenarios and the approved sampling counts. Separate process startup and image setup from warm performance, and record any misses. If memory exceeds target, move builds/scanning off the interactive path and reduce frontend/dev-tool overhead before reducing validation or changing WSL2 settings. [Approved measurement protocol](../success-metrics.md) · [Docker Desktop settings](https://docs.docker.com/desktop/settings-and-maintenance/settings/)

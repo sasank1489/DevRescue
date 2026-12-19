@@ -4,7 +4,7 @@ DevRescue is a planned incident detection, diagnosis, and recovery tool for solo
 
 When a service starts failing, developers often have to correlate scattered signals, make a change under pressure, and decide whether the service really recovered. DevRescue aims to tie those decisions to one incident record. It will correlate synthetic logs and health metrics, propose an evidence-linked configuration change, reproduce the failure and test the change in Docker, then ask an operator to approve applying the checked change to a local demo service. The timeline will record the health check after application and any rollback.
 
-**Current status:** Phase 1 planning. The repository contains requirements, scope, and evidence templates. The application, integrations, tests, measurements, and runnable release are pending.
+**Phase 2 architecture is ready for developer review.** The repository contains requirements, technical designs, an environment feasibility report, and evidence guidance. The application, integrations, release tests, performance measurements, and runnable release are pending.
 
 ## Planned MVP
 
@@ -20,5 +20,6 @@ When a service starts failing, developers often have to correlate scattered sign
 - [User stories](docs/user-stories.md) and [acceptance criteria](docs/acceptance-criteria.md)
 - [Risk register](docs/risk-register.md) and [success metrics](docs/success-metrics.md)
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
+- [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Architecture and implementation require approval after Phase 1.
+Implementation requires developer approval of Phase 2.

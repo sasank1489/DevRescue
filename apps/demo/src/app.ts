@@ -1,8 +1,8 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
-import { setTimeout as delay } from "node:timers/promises";
 import express from "express";
 import { RuntimeSnapshot, z } from "@devrescue/contracts";
 import type { ProbeResult } from "@devrescue/contracts";
+import { probeFixture } from "./fixture.js";
 
 const port = z
   .string()
@@ -25,7 +25,18 @@ export function loadDemoConfig(env: NodeJS.ProcessEnv = process.env) {
       "Invalid demo configuration fields: " +
         parsed.error.issues.map((issue) => issue.path.join(".")).join(", "),
     );
-  return parsed.data;
+  if (
+    env.DEVRESCUE_TEST_LIVE_FAILURE &&
+    (env.DEVRESCUE_TEST_LIVE_FAILURE !== "candidate-regression" ||
+      env.NODE_ENV !== "test" ||
+      parsed.data.DEMO_PORT === 3002 ||
+      parsed.data.API_PORT === 3001)
+  )
+    throw new Error("Live-only fixture requires isolated test listeners");
+  return {
+    ...parsed.data,
+    testRegression: env.DEVRESCUE_TEST_LIVE_FAILURE === "candidate-regression",
+  };
 }
 type DemoConfig = ReturnType<typeof loadDemoConfig>;
 type Logger = (event: {
@@ -58,18 +69,18 @@ export function createDemoApp(
       let result: ProbeResult;
       try {
         const snapshot = RuntimeSnapshot.parse(await readSnapshot());
-        const dependencyMs =
-          leg === "request" && (snapshot.scenario === "SCN-01" || snapshot.scenario === "SCN-03")
-            ? 400
-            : 0;
-        const timedOut = dependencyMs > snapshot.config.requestTimeoutMs;
-        if (dependencyMs) await delay(Math.min(dependencyMs, snapshot.config.requestTimeoutMs));
-        const ok = !timedOut && (leg !== "ready" || snapshot.config.readinessMode === "accepting");
+        const code =
+          config.testRegression &&
+          leg === "regression" &&
+          snapshot.scenario === "SCN-01" &&
+          snapshot.config.requestTimeoutMs >= 400
+            ? "LIVE_REGRESSION"
+            : await probeFixture(snapshot, leg);
         result = {
-          ok,
+          ok: code === "OK",
           epoch: snapshot.epoch,
           configRevision: snapshot.configRevision,
-          code: ok ? "OK" : timedOut ? "REQUEST_TIMEOUT" : "READINESS_MISCONFIGURED",
+          code,
         };
       } catch {
         result = { ok: false, epoch: null, configRevision: null, code: "RUNTIME_UNAVAILABLE" };
@@ -92,6 +103,7 @@ const logMessages: Record<string, string> = {
   OK: "Synthetic probe passed",
   REQUEST_TIMEOUT: "Synthetic dependency exceeded the configured request timeout",
   READINESS_MISCONFIGURED: "Synthetic readiness configuration is misconfigured",
+  LIVE_REGRESSION: "Isolated live-only regression fixture fired",
 };
 
 export async function sendProbeLog(config: DemoConfig, event: Parameters<Logger>[0]) {

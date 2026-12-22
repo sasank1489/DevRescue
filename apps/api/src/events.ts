@@ -1,10 +1,14 @@
 import type { Database } from "./db/database.js";
+import type { IncidentState } from "@devrescue/contracts";
 
 export type Change = {
   topic: "incident.changed" | "monitoring.changed" | "provider.changed";
   seq: number;
   incidentId: string | null;
   changedAt: string;
+  state?: IncidentState;
+  version?: number;
+  kind?: string;
 };
 
 export type Publish = (change: Change) => void;
@@ -17,6 +21,7 @@ export function audit(
     at: number;
     incidentId?: string;
     source: string;
+    actor?: "local_operator";
     summary: string;
     operationId?: string;
     details?: Record<string, unknown>;
@@ -29,7 +34,7 @@ export function audit(
     .run(
       options.incidentId ?? null,
       type,
-      "devrescue",
+      options.actor ?? "devrescue",
       options.source,
       JSON.stringify({
         summary: options.summary,
@@ -43,6 +48,7 @@ export function audit(
     seq: Number(result.lastInsertRowid),
     incidentId: options.incidentId ?? null,
     changedAt: new Date(options.at).toISOString(),
+    kind: type,
   };
 }
 

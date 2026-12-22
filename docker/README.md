@@ -1,2 +1,2 @@
 # Docker
-The Phase 3 Docker check uses an existing image without pulling. The validation image and controller belong to Phase 5. See the [sandbox design](../docs/architecture/sandbox-recovery.md).
+The Phase 5 validation image runs the fixed demo probe fixture. The backend requires its immutable local image ID. Stage A uses mocked transport and never starts Docker. Follow the [Phase 5 report](../docs/phase-05-diagnosis-sandbox-recovery.md) after the developer confirms Docker Desktop is running. See the [sandbox design](../docs/architecture/sandbox-recovery.md) for isolation and ownership.

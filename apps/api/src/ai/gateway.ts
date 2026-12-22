@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
-import { GatewayOutput, GatewayRequest } from "@devrescue/contracts";
+import { DiagnosisRequest, GatewayOutput, GatewayRequest } from "@devrescue/contracts";
+import type { DiagnosisOutput } from "@devrescue/contracts";
 import type { Database } from "../db/database.js";
 import { audit } from "../events.js";
 import type { Publish } from "../events.js";
-import type { Adapter, Failure, FixtureScript, Prepared } from "./providers.js";
+import type { Adapter, Failure, FixtureScript, Prepared, ProviderRequest } from "./providers.js";
 
 const minute = 60_000;
 const day = 24 * 60 * minute;
@@ -14,8 +15,8 @@ type Provenance = {
   model: string;
   cached: boolean;
 };
-type Result =
-  | { ok: true; output: GatewayOutput; source: Provenance; attempts: number; correlationId: string }
+export type GatewayResult<T> =
+  | { ok: true; output: T; source: Provenance; attempts: number; correlationId: string }
   | {
       ok: false;
       code: "AI_UNAVAILABLE";
@@ -24,7 +25,7 @@ type Result =
       reasons: Failure[];
       correlationId: string;
     };
-type Hit = { output: GatewayOutput; expiresAt: number };
+type Hit = { output: unknown; expiresAt: number };
 type WaitResult = Awaited<ReturnType<Prepared["execute"]>>;
 const boundedReasons = new Set<Failure>([
   "disabled",
@@ -132,8 +133,25 @@ export class Gateway {
     raw: GatewayRequest,
     script: FixtureScript = ["success", "success"],
     parent?: AbortSignal,
-  ): Promise<Result> {
+  ): Promise<GatewayResult<GatewayOutput>> {
     const request = GatewayRequest.parse(raw);
+    return this.dispatch(request, (value) => validate(request, value), script, parent);
+  }
+
+  runDiagnosis(
+    raw: DiagnosisRequest,
+    validate: (value: unknown) => DiagnosisOutput | undefined,
+    parent?: AbortSignal,
+  ): Promise<GatewayResult<DiagnosisOutput>> {
+    return this.dispatch(DiagnosisRequest.parse(raw), validate, ["success", "success"], parent);
+  }
+
+  private async dispatch<T>(
+    request: ProviderRequest,
+    validate: (value: unknown) => T | undefined,
+    script: FixtureScript,
+    parent?: AbortSignal,
+  ): Promise<GatewayResult<T>> {
     const { correlationId, mode } = request;
     if (this.active)
       return {
@@ -176,7 +194,7 @@ export class Gateway {
           .update(JSON.stringify([identity, route.id]))
           .digest("hex");
         if (this.state(route)?.open_until !== blocked) {
-          const hit = this.cached(request, route, key, now);
+          const hit = this.cached(request, route, key, now, validate);
           if (hit) {
             this.note("gateway.cache_hit", mode, correlationId, {
               provider: route.provider,
@@ -194,7 +212,12 @@ export class Gateway {
         }
         if (attempts >= 2) break;
         const prepared = route.prepare(request, script);
-        const reservation = this.reserve(route, prepared, now);
+        const reservation = this.reserve(
+          route,
+          prepared,
+          now,
+          request.schemaVersion === 2 ? correlationId : null,
+        );
         if (!reservation.ok) {
           reasons.push(reservation.reason);
           continue;
@@ -210,7 +233,7 @@ export class Gateway {
               reason: parent?.aborted ? ("cancelled" as const) : ("timeout" as const),
             }
           : observed;
-        const valid = reply.ok ? validate(request, reply.payload) : undefined;
+        const valid = reply.ok ? validate(reply.payload) : undefined;
         const over =
           observed.ok &&
           ((observed.inputTokens ?? 0) > prepared.inputBound ||
@@ -308,6 +331,7 @@ export class Gateway {
     route: Adapter,
     prepared: Prepared,
     now: number,
+    analysisId: string | null,
   ): { ok: true; id: string } | { ok: false; reason: Failure } {
     return this.db.transaction(() => {
       this.db.connection
@@ -378,9 +402,20 @@ export class Gateway {
           .run(id, now + this.options.deadlineMs, route.id);
       this.db.connection
         .prepare(
-          "INSERT INTO provider_usage (id,route_id,quota_scope,reserved_requests,reserved_input_tokens,reserved_output_tokens,started_at,outcome) VALUES (?,?,?,1,?,?,?,'reserved')",
+          "INSERT INTO provider_usage (id,route_id,quota_scope,reserved_requests,reserved_input_tokens,reserved_output_tokens,started_at,outcome,analysis_id) VALUES (?,?,?,1,?,?,?,'reserved',?)",
         )
-        .run(id, route.id, route.quotaScope, prepared.inputBound, prepared.outputBound, now);
+        .run(
+          id,
+          route.id,
+          route.quotaScope,
+          prepared.inputBound,
+          prepared.outputBound,
+          now,
+          analysisId &&
+            this.db.connection.prepare("SELECT id FROM analyses WHERE id=?").get(analysisId)
+            ? analysisId
+            : null,
+        );
       this.db.connection
         .prepare("DELETE FROM provider_usage WHERE started_at<? AND outcome<>'reserved'")
         .run(now - 7 * day);
@@ -388,24 +423,30 @@ export class Gateway {
     });
   }
 
-  private cached(request: GatewayRequest, route: Adapter, key: string, now: number) {
+  private cached<T>(
+    request: ProviderRequest,
+    route: Adapter,
+    key: string,
+    now: number,
+    validate: (value: unknown) => T | undefined,
+  ) {
     const memory = this.memory.get(key);
-    if (memory && memory.expiresAt > now) return validate(request, memory.output);
+    if (memory && memory.expiresAt > now) return validate(memory.output);
     const row = this.db.connection
       .prepare(
         "SELECT response,expires_at FROM analysis_cache WHERE cache_key=? AND mode=? AND route_id=? AND model=? AND expires_at>?",
       )
       .get(key, request.mode, route.id, route.model, now);
-    const hit = row ? validate(request, JSON.parse(String(row.response))) : undefined;
+    const hit = row ? validate(JSON.parse(String(row.response))) : undefined;
     if (hit && row) this.remember(key, { output: hit, expiresAt: Number(row.expires_at) });
     return hit;
   }
 
   private store(
     route: Adapter,
-    request: GatewayRequest,
+    request: ProviderRequest,
     key: string,
-    output: GatewayOutput,
+    output: unknown,
     at: number,
   ) {
     const json = JSON.stringify(output);

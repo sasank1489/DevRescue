@@ -56,7 +56,8 @@ export async function runProbe(
       response.status === 503 &&
       !probe.ok &&
       ((leg === "request" && code === "REQUEST_TIMEOUT") ||
-        (leg === "ready" && code === "READINESS_MISCONFIGURED"))
+        (leg === "ready" && code === "READINESS_MISCONFIGURED") ||
+        (leg === "regression" && code === "LIVE_REGRESSION"))
     )
       return result("target_failure", code, probe.configRevision);
     return result("invalid");
@@ -65,7 +66,12 @@ export async function runProbe(
   }
 }
 
-export function startMonitor(config: Config, db: Database, publish: Publish) {
+export function startMonitor(
+  config: Config,
+  db: Database,
+  publish: Publish,
+  onSample?: (correlationId: string) => void,
+) {
   const shutdown = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | undefined;
@@ -101,6 +107,7 @@ export function startMonitor(config: Config, db: Database, publish: Publish) {
             config.PROBE_INTERVAL_MS + config.PROBE_DEADLINE_MS + 250,
           ),
         ).forEach(publish);
+        onSample?.(correlationId);
         previousFault = false;
       }
     } catch {

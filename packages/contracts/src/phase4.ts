@@ -7,6 +7,7 @@ export const ProbeCode = z.enum([
   "REQUEST_TIMEOUT",
   "READINESS_MISCONFIGURED",
   "RUNTIME_UNAVAILABLE",
+  "LIVE_REGRESSION",
 ]);
 export const ProbeOutcome = z.enum([
   "healthy",

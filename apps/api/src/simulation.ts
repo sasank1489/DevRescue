@@ -5,6 +5,8 @@ import { audit } from "./events.js";
 import type { Change } from "./events.js";
 import { HttpError } from "./security.js";
 import { activeIncident } from "./telemetry.js";
+import { resettable } from "./recovery/domain.js";
+import { IncidentState } from "@devrescue/contracts";
 
 export const SimulationActivation = z.strictObject({ scenario: FixtureScenario, epoch: Revision });
 export const SimulationReset = z.strictObject({ epoch: Revision });
@@ -29,6 +31,7 @@ export function saveReceipt(
   fingerprint: string,
   receipt: unknown,
   at: number,
+  status = 200,
 ) {
   db.connection
     .prepare(
@@ -37,9 +40,14 @@ export function saveReceipt(
     .run(at - 86_400_000);
   db.connection
     .prepare(
-      "INSERT INTO idempotency_keys (actor,key,method,path,fingerprint,result_status,receipt,created_at) VALUES ('local_operator',?,'POST',?,?,200,?,?)",
+      "DELETE FROM idempotency_keys WHERE created_at<? AND path LIKE '/api/v1/incidents/%' AND NOT EXISTS (SELECT 1 FROM incidents WHERE id=json_extract(idempotency_keys.receipt,'$.data.incidentId') AND closed_at IS NULL)",
     )
-    .run(key, path, fingerprint, JSON.stringify(receipt), at);
+    .run(at - 86_400_000);
+  db.connection
+    .prepare(
+      "INSERT INTO idempotency_keys (actor,key,method,path,fingerprint,result_status,receipt,created_at) VALUES ('local_operator',?,'POST',?,?,?,?,?)",
+    )
+    .run(key, path, fingerprint, status, JSON.stringify(receipt), at);
 }
 
 export function simulation(db: Database, mutation: Mutation, key: string) {
@@ -61,14 +69,7 @@ export function simulation(db: Database, mutation: Mutation, key: string) {
       throw new HttpError(409, "RECONCILIATION_REQUIRED", "Validation or cleanup is still pending");
     if (mutation.scenario && (current.scenario !== "healthy" || active))
       throw new HttpError(409, "INVALID_TRANSITION", "Reset the active fixture first");
-    if (
-      active &&
-      (active.state !== "DETECTED" ||
-        active.active_analysis_id ||
-        active.active_proposal_id ||
-        active.active_validation_id ||
-        active.active_recovery_id)
-    )
+    if (active && !resettable.has(IncidentState.parse(active.state)))
       throw new HttpError(
         409,
         "RECONCILIATION_REQUIRED",

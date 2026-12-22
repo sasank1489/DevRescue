@@ -4,7 +4,7 @@ DevRescue is a planned incident detection, diagnosis, and recovery tool for solo
 
 When a service starts failing, developers often have to correlate scattered signals, make a change under pressure, and decide whether the service really recovered. DevRescue aims to tie those decisions to one incident record. It will correlate synthetic logs and health metrics, propose an evidence-linked configuration change, reproduce the failure and test the change in Docker, then ask an operator to approve applying the checked change to a local demo service. The timeline will record the health check after application and any rollback.
 
-**Phase 4 adds persistent monitoring, synthetic incident detection, and a fixture-first AI gateway.** The backend records evidence and publishes authenticated Socket.IO invalidations. Model diagnosis, sandbox validation, recovery, and the incident dashboard remain later phases.
+**Phase 5 adds evidence-bound diagnosis, isolated validation, explicit operator approval, and guarded recovery and rollback.** The Docker smoke demonstrated two verified recoveries, one blocked candidate, and one rollback that restored configuration while the service remained unhealthy. The incident dashboard remains Phase 6.
 
 ## Local development
 
@@ -41,6 +41,8 @@ For endpoint auth, migration findings and local verification, see the [Phase 3 f
 
 For synthetic controls, fixture failover, monitoring settings, and the manual free-provider setup, see the [Phase 4 report](docs/phase-04-monitoring-ai-gateway.md). The real-process check is `node scripts/smoke.mjs` after building contracts, API, and demo. It needs neither Docker nor provider credentials.
 
+The [Phase 5 report](docs/phase-05-diagnosis-sandbox-recovery.md) describes approval, recovery, and restart reconciliation. Run `node scripts/recovery-smoke.mjs` for the Docker-independent diagnosis and proposal checks. Actual validation requires an inspected local image and developer confirmation that Docker Desktop is running.
+
 ## Planned MVP
 
 - One local Node.js demo service, one operator, and three repeatable fixtures covering a timeout, a readiness misconfiguration, and a rejected recovery proposal.
@@ -57,4 +59,4 @@ For synthetic controls, fixture failover, monitoring settings, and the manual fr
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
 - [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Phase 5 requires developer approval of Phase 4.
+Phase 6 requires developer approval of Phase 5.

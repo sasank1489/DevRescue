@@ -1,0 +1,8 @@
+**
+!apps
+!apps/demo
+!apps/demo/dist
+!apps/demo/dist/fixture.js
+!docker
+!docker/validation-runner.mjs
+!docker/validation.Dockerfile

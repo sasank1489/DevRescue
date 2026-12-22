@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Phase 4 covers the AI gateway, monitoring and incident detection. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
+Phase 5 covers diagnosis, proposals, isolated validation and guarded recovery. Complete Docker-independent Stage A with Docker Desktop closed. Start actual Docker verification only after the developer confirms Docker Desktop is running. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
 
 ## Project and boundaries
 

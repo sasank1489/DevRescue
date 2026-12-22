@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { z, LogLevel } from "@devrescue/contracts";
+import { z, LogLevel, LocalImage } from "@devrescue/contracts";
 
 const port = (fallback: number) =>
   z
@@ -36,6 +36,8 @@ const schema = z
     LOG_LEVEL: LogLevel.default("info"),
     AI_LIVE_ENABLED: z.enum(["false", "true"]).default("false"),
     AI_LIVE_ROUTES: z.string().max(8192).optional(),
+    AI_DIAGNOSIS_LIVE_APPROVED: z.enum(["false", "true"]).default("false"),
+    DEVRESCUE_SANDBOX_IMAGE_ID: LocalImage.optional(),
     AI_CACHE_TTL_MS: duration(600000, 1000, 3600000),
     PROBE_INTERVAL_MS: duration(2000, 500, 60000),
     PROBE_DEADLINE_MS: duration(1500, 500, 5000),

@@ -2,8 +2,10 @@ import { Router } from "express";
 import type { Request, Response } from "express";
 import {
   DEMO_ID,
+  Digest,
   FixtureOutcome,
   IncidentId,
+  IncidentState,
   ProbeCode,
   StructuredLog,
   z,
@@ -23,6 +25,8 @@ import { Gateway } from "./ai/gateway.js";
 import { fixtureAdapters, loadLiveAdapters } from "./ai/providers.js";
 import { snapshotSeq } from "./events.js";
 import type { Publish } from "./events.js";
+import type { Workflow } from "./recovery/workflow.js";
+import { resettable } from "./recovery/domain.js";
 
 const PATH = "/api/v1/ai/fixture-check";
 const id = z.uuid();
@@ -105,23 +109,31 @@ function readMutation<T extends z.ZodType>(req: Request, schema: T) {
   return { data: parse(schema, req.body), key: parse(id, req.get("idempotency-key")) };
 }
 
+export function createGateway(config: Config, db: Database, publish: Publish) {
+  return new Gateway(
+    db,
+    [...fixtureAdapters(), ...loadLiveAdapters(process.env)],
+    publish,
+    Date.now,
+    { deadlineMs: 15000, attemptMs: 6000, cacheMs: config.AI_CACHE_TTL_MS },
+  );
+}
+
 export function phase4Routes(
   config: Config,
   getDatabase: () => Database | undefined,
   publish: Publish,
   stop: AbortSignal | undefined,
-  liveAdapters = loadLiveAdapters(process.env),
+  getWorkflow: () => Workflow | undefined = () => undefined,
 ) {
   const routes = Router();
   const gatewayByDb = new WeakMap<Database, Gateway>();
   const gatewayFor = (db: Database) => {
+    const workflow = getWorkflow();
+    if (workflow) return workflow.gateway;
     let gateway = gatewayByDb.get(db);
     if (!gateway) {
-      gateway = new Gateway(db, [...fixtureAdapters(), ...liveAdapters], publish, Date.now, {
-        deadlineMs: 15_000,
-        attemptMs: 6_000,
-        cacheMs: config.AI_CACHE_TTL_MS,
-      });
+      gateway = createGateway(config, db, publish);
       gatewayByDb.set(db, gateway);
     }
     return gateway;
@@ -134,6 +146,14 @@ export function phase4Routes(
   const send = (res: Response, data: unknown) =>
     res.json({ data, requestId: res.locals.requestId });
   const operator = authorize(config.OPERATOR_TOKEN, "operator", config.WEB_ORIGIN);
+  const workflow = () => {
+    store();
+    const current = getWorkflow();
+    if (!current) throw new HttpError(503, "LOCAL_UNAVAILABLE", "Recovery workflow is not ready");
+    return current;
+  };
+  const reply = (res: Response, result: ReturnType<Workflow["diagnose"]>) =>
+    send(res.status(result.status), result.data);
   let fixtureBusy = false;
   let minuteStart = 0,
     checkCount = 0;
@@ -217,9 +237,77 @@ export function phase4Routes(
         decision: null,
         recovery: null,
         actionsAllowed: row.state === "DETECTED" ? ["reset"] : [],
+        ...getWorkflow()?.detail(String(row.id)),
       },
       snapshotSeq: snapshotSeq(db),
     });
+  });
+  const prefix = "/api/v1/incidents/";
+  const versionBody = z.strictObject({ version: epoch });
+  routes.post(prefix + ":id/analyses", operator, (req, res) => {
+    parse(empty, req.query);
+    const incidentId = parse(IncidentId, req.params.id);
+    const { data, key } = readMutation(
+      req,
+      versionBody.extend({ mode: z.enum(["fixture", "live"]) }),
+    );
+    reply(res, workflow().diagnose(incidentId, data, key, prefix + incidentId + "/analyses"));
+  });
+  routes.post(prefix + ":id/proposals/:proposalId/validations", operator, (req, res) => {
+    parse(empty, req.query);
+    const incidentId = parse(IncidentId, req.params.id),
+      proposalId = parse(id, req.params.proposalId);
+    const { data, key } = readMutation(req, versionBody);
+    reply(
+      res,
+      workflow().validate(
+        incidentId,
+        proposalId,
+        data,
+        key,
+        prefix + incidentId + "/proposals/" + proposalId + "/validations",
+      ),
+    );
+  });
+  routes.post(prefix + ":id/validations/:validationId/decision", operator, (req, res) => {
+    parse(empty, req.query);
+    const incidentId = parse(IncidentId, req.params.id),
+      validationId = parse(id, req.params.validationId);
+    const { data, key } = readMutation(
+      req,
+      versionBody.extend({
+        decision: z.enum(["approve", "reject"]),
+        proposalId: id,
+        manifestDigest: Digest,
+        targetRevision: epoch,
+      }),
+    );
+    reply(
+      res,
+      workflow().decide(
+        incidentId,
+        validationId,
+        data,
+        key,
+        prefix + incidentId + "/validations/" + validationId + "/decision",
+      ),
+    );
+  });
+  routes.post(prefix + ":id/recoveries/:attemptId/reconcile", operator, (req, res) => {
+    parse(empty, req.query);
+    const incidentId = parse(IncidentId, req.params.id),
+      attemptId = parse(id, req.params.attemptId);
+    const { data, key } = readMutation(req, versionBody);
+    reply(
+      res,
+      workflow().reconcile(
+        incidentId,
+        attemptId,
+        data,
+        key,
+        prefix + incidentId + "/recoveries/" + attemptId + "/reconcile",
+      ),
+    );
   });
   routes.get("/api/v1/incidents/:id/evidence", operator, (req, res) => {
     const { limit, after: input } = parse(
@@ -394,14 +482,6 @@ export function phase4Routes(
 export function actionsAllowed(db: Database) {
   const current = db.snapshot(),
     incident = activeIncident(db);
-  if (
-    incident &&
-    (incident.state !== "DETECTED" ||
-      incident.active_analysis_id ||
-      incident.active_proposal_id ||
-      incident.active_validation_id ||
-      incident.active_recovery_id)
-  )
-    return [];
+  if (incident && !resettable.has(IncidentState.parse(incident.state))) return [];
   return current.scenario === "healthy" && !incident ? ["activate", "reset"] : ["reset"];
 }

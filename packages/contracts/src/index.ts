@@ -1,21 +1,14 @@
 import { z } from "zod";
+import { RecoveryConfig } from "./configuration.js";
 export { z };
 export * from "./phase4.js";
+export * from "./phase5.js";
+export * from "./configuration.js";
 export const ServiceId = z.uuid().brand<"ServiceId">();
 export const IncidentId = z.uuid().brand<"IncidentId">();
 export const RequestId = z.uuid();
 export const Revision = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 export const HealthStatus = z.enum(["healthy", "unhealthy", "unavailable"]);
-export const ReadinessMode = z.enum(["accepting", "misconfigured"]);
-export const RequestTimeoutMs = z.number().int().min(25).max(1250);
-export const RecoveryConfig = z.strictObject({
-  requestTimeoutMs: RequestTimeoutMs,
-  readinessMode: ReadinessMode,
-});
-export const RecoveryChange = z.discriminatedUnion("field", [
-  z.strictObject({ field: z.literal("requestTimeoutMs"), value: RequestTimeoutMs }),
-  z.strictObject({ field: z.literal("readinessMode"), value: ReadinessMode }),
-]);
 export const RuntimeSnapshot = z.strictObject({
   epoch: Revision,
   configRevision: Revision,
@@ -90,6 +83,7 @@ export interface ServerEvents {
     state: IncidentState | null;
     version: number | null;
     changedAt: string;
+    kind?: string;
   }) => void;
 }
 export const DEMO_ID = "1b7897c4-5be0-4b39-b157-38f95963d6fb";

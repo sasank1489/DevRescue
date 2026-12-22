@@ -8,6 +8,7 @@ import { authorize, HttpError } from "./security.js";
 import { actionsAllowed, phase4Routes } from "./phase4-routes.js";
 import type { Publish } from "./events.js";
 import { readBoundedJson } from "./bounded-json.js";
+import type { Workflow } from "./recovery/workflow.js";
 
 export const API_VERSION = "0.1.0";
 
@@ -16,6 +17,7 @@ export function createApp(
   getDatabase: () => Database | undefined,
   publish: Publish = () => {},
   stop?: AbortSignal,
+  getWorkflow?: () => Workflow | undefined,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -119,7 +121,7 @@ export function createApp(
       res.json(requireDatabase());
     },
   );
-  app.use(phase4Routes(config, getDatabase, publish, stop));
+  app.use(phase4Routes(config, getDatabase, publish, stop, getWorkflow));
   app.use((_req, _res, next) => next(new HttpError(404, "NOT_FOUND", "Route not found")));
   const errors: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) return next(error);

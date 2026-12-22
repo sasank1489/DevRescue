@@ -1,17 +1,17 @@
 # DevRescue
 
-DevRescue is a planned incident detection, diagnosis, and recovery tool for solo developers and small teams running services without dedicated on-call staff. It is a solo entry for the GeeksforGeeks × OpenAI Codex Hackathon.
+DevRescue is a local incident detection, diagnosis, and recovery tool for solo developers and small teams running services without dedicated on-call staff. It is a solo entry for the GeeksforGeeks × OpenAI Codex Hackathon.
 
 When a service starts failing, developers often have to correlate scattered signals, make a change under pressure, and decide whether the service really recovered. DevRescue aims to tie those decisions to one incident record. It will correlate synthetic logs and health metrics, propose an evidence-linked configuration change, reproduce the failure and test the change in Docker, then ask an operator to approve applying the checked change to a local demo service. The timeline will record the health check after application and any rollback.
 
-**Phase 5 adds evidence-bound diagnosis, isolated validation, explicit operator approval, and guarded recovery and rollback.** The Docker smoke demonstrated two verified recoveries, one blocked candidate, and one rollback that restored configuration while the service remained unhealthy. The incident dashboard remains Phase 6.
+**Phase 6 adds the operator dashboard.** Use it to monitor the synthetic service, review diagnosis and Docker validation evidence, explicitly approve a checked change, and see the outcome of live verification or rollback.
 
 ## Local development
 
 Use Windows PowerShell, Node.js `24.19.0`, and npm `11.17.0`. Docker is optional for running this foundation. Start with roughly 1 GiB free RAM for install and build, and run expensive checks serially.
 
 ```powershell
-npm ci
+npm ci --ignore-scripts
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Edit .env. Set distinct local OPERATOR_TOKEN and DEMO_TOKEN values.
 # Each token needs 24 to 128 letters, digits, underscores or hyphens.
@@ -21,7 +21,7 @@ npm run db:migrate
 npm run dev
 ```
 
-`npm run dev` starts the built Express API and independent demo service. Press Ctrl+C to stop both. To run them separately, use `npm run start:api` and `npm run start:demo` from the root in separate terminals. `npm run dev:web` starts the minimal web shell on loopback. API startup automatically applies reviewed migrations and seeds the fixed synthetic service. The optional migration command acquires the normal API listener and requires the API port to be free. Runtime state is ignored by Git under `.devrescue-local/`.
+`npm run dev` starts the built Express API and independent demo service. Press Ctrl+C to stop both. In a second terminal, run `npm run start -w @devrescue/web` and open [the local dashboard](http://127.0.0.1:3000). Connect with the operator token from `.env`. For dashboard development, `npm run dev:web` starts Next.js in development mode. API startup automatically applies reviewed migrations and seeds the fixed synthetic service. The optional migration command acquires the normal API listener and requires the API port to be free. Runtime state is ignored by Git under `.devrescue-local/`.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:3001/api/v1/health/live
@@ -43,7 +43,9 @@ For synthetic controls, fixture failover, monitoring settings, and the manual fr
 
 The [Phase 5 report](docs/phase-05-diagnosis-sandbox-recovery.md) describes approval, recovery, and restart reconciliation. Run `node scripts/recovery-smoke.mjs` for the Docker-independent diagnosis and proposal checks. Actual validation requires an inspected local image and developer confirmation that Docker Desktop is running.
 
-## Planned MVP
+The [Phase 6 report](docs/phase-06-frontend-dashboard.md) describes dashboard views, authentication, real-time behavior, and local browser verification. It includes alternate loopback startup commands for Windows port reservations. Stop services on those alternate ports before `npm run test:browser`.
+
+## MVP scope
 
 - One local Node.js demo service, one operator, and three repeatable fixtures covering a timeout, a readiness misconfiguration, and a rejected recovery proposal.
 - A Next.js dashboard and an Express backend with SQLite incident history and live Socket.IO updates.
@@ -59,4 +61,4 @@ The [Phase 5 report](docs/phase-05-diagnosis-sandbox-recovery.md) describes appr
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
 - [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Phase 6 requires developer approval of Phase 5.
+Phase 7 requires developer approval of Phase 6.

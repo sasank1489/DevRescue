@@ -1,8 +1,7 @@
+import { Dashboard } from "../components/dashboard";
+
+export const dynamic = "force-dynamic";
+
 export default function Home() {
-  return (
-    <main>
-      <h1>DevRescue</h1>
-      <p>Local incident recovery project. Incident workflows are planned.</p>
-    </main>
-  );
+  return <Dashboard apiPort={process.env.DEVRESCUE_WEB_API_PORT} />;
 }

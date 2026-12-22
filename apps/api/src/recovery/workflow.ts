@@ -595,7 +595,7 @@ export class Workflow {
       item &&
       this.db.connection
         .prepare(
-          "SELECT id,status,revision,manifest_digest AS manifestDigest,image_digest AS image,check_version AS checkVersion,cleanup_status AS cleanup,check_outcomes AS outcomes FROM validations WHERE id=? AND proposal_id=?",
+          "SELECT id,status,revision,manifest_digest AS manifestDigest,image_digest AS image,check_version AS checkVersion,cleanup_status AS cleanup,check_outcomes AS outcomes,started_at AS startedAt,finished_at AS finishedAt FROM validations WHERE id=? AND proposal_id=?",
         )
         .get(current.validation, item.id);
     const decision =

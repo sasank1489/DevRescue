@@ -84,7 +84,13 @@ export function createApp(
     send(res, { status: "healthy" });
   });
   app.get("/api/v1/meta", operator, (_req, res) =>
-    send(res, { name: "DevRescue", version: API_VERSION }),
+    send(res, {
+      name: "DevRescue",
+      version: API_VERSION,
+      sandboxConfigured: Boolean(config.DEVRESCUE_SANDBOX_IMAGE_ID),
+      liveDiagnosisAllowed:
+        config.AI_LIVE_ENABLED === "true" && config.AI_DIAGNOSIS_LIVE_APPROVED === "true",
+    }),
   );
   app.get("/api/v1/demo", operator, async (_req, res) => {
     const snapshot = requireDatabase();

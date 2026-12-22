@@ -28,11 +28,13 @@
     "db:migrate": "npm run build:contracts && npm run build -w @devrescue/api && npm run start:api -- --migrate-only",
     "db:verify": "node scripts/sqlite-gate.mjs",
     "test": "npm run build:contracts && vitest run",
+    "test:browser": "playwright test",
     "test:unit": "npm run build:contracts && vitest run tests/unit",
     "test:integration": "npm run build:contracts && vitest run apps tests/integration"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/supertest": "7.2.1",
     "eslint": "10.17.0",

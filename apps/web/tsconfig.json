@@ -8,11 +8,20 @@
     "noEmit": true,
     "isolatedModules": true,
     "incremental": true,
+    "paths": { "@/*": ["./*"] },
     "plugins": [
       {
         "name": "next"
       }
     ]
   },
-  "include": ["next-env.d.ts", "app/**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"]
+  "include": [
+    "next-env.d.ts",
+    "app/**/*.tsx",
+    "components/**/*.tsx",
+    "lib/**/*.ts",
+    "test/**/*.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ]
 }

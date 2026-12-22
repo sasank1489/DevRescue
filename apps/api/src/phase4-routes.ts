@@ -72,7 +72,19 @@ function pageNext(rows: DbRow[], limit: number, field: string) {
     ? Buffer.from(JSON.stringify([Number(row[field]), row.id])).toString("base64url")
     : null;
 }
-function incidentView(row: DbRow) {
+function incidentView(db: Database, row: DbRow) {
+  const id = String(row.id);
+  const activity = db.connection
+    .prepare("SELECT occurred_at FROM audit_events WHERE incident_id=? ORDER BY seq DESC LIMIT 1")
+    .get(id);
+  const detection = db.connection
+    .prepare(
+      "SELECT json_extract(payload,'$.revision') AS revision FROM audit_events WHERE incident_id=? AND type='incident.detected' ORDER BY seq LIMIT 1",
+    )
+    .get(id);
+  const evidenceSummary = db.connection
+    .prepare("SELECT kind,count(*) AS count FROM evidence WHERE incident_id=? GROUP BY kind")
+    .all(id);
   return {
     id: row.id,
     serviceId: row.service_id,
@@ -81,6 +93,9 @@ function incidentView(row: DbRow) {
     version: row.state_version,
     openedAt: time(row.opened_at),
     closedAt: row.closed_at === null ? null : time(row.closed_at),
+    latestActivityAt: time(activity?.occurred_at ?? row.opened_at),
+    detectedRevision: detection?.revision ?? null,
+    evidenceSummary,
     scenarioProvenance: "synthetic_demo",
   };
 }
@@ -214,7 +229,7 @@ export function phase4Routes(
       )
       .all(DEMO_ID, after?.[0] ?? Number.MAX_SAFE_INTEGER, after?.[1] ?? "", limit + 1);
     send(res, {
-      items: rows.slice(0, limit).map(incidentView),
+      items: rows.slice(0, limit).map((item) => incidentView(db, item)),
       nextCursor: pageNext(rows, limit, "opened_at"),
       snapshotSeq: snapshotSeq(db),
     });
@@ -223,14 +238,10 @@ export function phase4Routes(
     parse(empty, req.query);
     const db = store(),
       row = getIncident(db, req.params.id);
-    const evidenceSummary = db.connection
-      .prepare("SELECT kind,count(*) AS count FROM evidence WHERE incident_id=? GROUP BY kind")
-      .all(String(row.id));
     send(res, {
       incident: {
-        ...incidentView(row),
+        ...incidentView(db, row),
         targetRevision: db.snapshot().configRevision,
-        evidenceSummary,
         latestAnalysis: null,
         proposal: null,
         validation: null,

@@ -102,6 +102,7 @@ export class Gateway {
         provider: route.provider,
         model: route.model,
         eligible: route.eligible(this.clock()),
+        budget: route.budget,
         circuit: row?.circuit ?? "closed",
         blocked: row?.open_until === blocked,
         openUntil: row?.open_until === blocked ? null : (row?.open_until ?? null),

@@ -47,6 +47,8 @@ All rows use operator authentication and common errors. POST rows use receipt id
 
 Phase 5 implements the incident workflow mutations above and reads their selected records through incident detail. The approval receipt queues the guarded apply. `incident.changed` can include a persisted event `kind` for diagnosis, proposal, validation, approval, recovery, or rollback notices. See the [Phase 5 report](../phase-05-diagnosis-sandbox-recovery.md) for execution and separate fixture, mock, and Docker verification.
 
+Phase 6 extends the existing read projections. `/meta` reports `sandboxConfigured` and `liveDiagnosisAllowed` configuration flags. Incident summaries include `latestActivityAt`, nullable `detectedRevision`, and `evidenceSummary`. Validation detail includes `startedAt` and nullable `finishedAt` as persisted epoch milliseconds. Provider health includes the configured local request and token `budget`. These fields require operator authentication and convey no key material. The [Phase 6 report](../phase-06-frontend-dashboard.md) describes dashboard use and verification.
+
 ## Internal demo and probe contracts
 
 The Phase 4 [implemented route list](../phase-04-monitoring-ai-gateway.md#implemented-endpoints-and-events) includes monitoring and provider reads and a dedicated `POST /api/v1/ai/fixture-check` check. This endpoint carries no authority to create an incident analysis or apply a change. Phase 4 emits the existing incident invalidation plus typed `monitoring.changed` and `provider.changed` sequence notices.

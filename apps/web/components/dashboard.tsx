@@ -448,8 +448,20 @@ function Workspace({
   const monitor = [marks.all, marks.monitor].join("/");
   const provider = [marks.all, marks.provider].join("/");
   const demo = useResource(client, "/demo", Demo, demoMark);
-  const monitoring = useResource(client, "/monitoring/status", Monitor, monitor);
-  const recent = useResource(client, "/incidents?limit=50", Incidents, listing);
+  const monitoring = useResource(
+    client,
+    ["overview", "monitoring", "settings"].includes(place.view) ? "/monitoring/status" : undefined,
+    Monitor,
+    monitor,
+  );
+  const recent = useResource(
+    client,
+    ["overview", "simulation", "sandbox", "audit"].includes(place.view)
+      ? "/incidents?limit=50"
+      : undefined,
+    Incidents,
+    listing,
+  );
   const providers = useResource(client, "/providers/health", Providers, provider);
   const meta = useResource(client, "/meta", Meta, marks.all);
   const capabilities = meta.data ?? session.meta;

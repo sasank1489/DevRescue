@@ -45,6 +45,8 @@ The [Phase 5 report](docs/phase-05-diagnosis-sandbox-recovery.md) describes appr
 
 The [Phase 6 report](docs/phase-06-frontend-dashboard.md) describes dashboard views, authentication, real-time behavior, and local browser verification. It includes alternate loopback startup commands for Windows port reservations. Stop services on those alternate ports before `npm run test:browser`.
 
+The [Phase 7 report](docs/phase-07-security-performance.md) records the security review, dependency checks, bounded benchmarks and sandbox verification. Run `npm run security:credentials` to check workspace text files without printing matched values. Run `npm run benchmark -- --web` after a production build to measure the temporary local stack.
+
 ## MVP scope
 
 - One local Node.js demo service, one operator, and three repeatable fixtures covering a timeout, a readiness misconfiguration, and a rejected recovery proposal.
@@ -61,4 +63,4 @@ The [Phase 6 report](docs/phase-06-frontend-dashboard.md) describes dashboard vi
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
 - [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Phase 7 requires developer approval of Phase 6.
+Phase 8 requires developer approval of Phase 7.

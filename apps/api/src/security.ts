@@ -43,9 +43,13 @@ export function redact(message: string, secrets: readonly string[]) {
   let safe = message;
   for (const secret of secrets) if (secret) safe = safe.replaceAll(secret, "[REDACTED]");
   return safe
+    .replace(
+      /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g,
+      "[REDACTED]",
+    )
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [REDACTED]")
     .replace(
-      /\b(?:AIza[A-Za-z0-9_-]{30,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[A-Za-z0-9_-]{16,})\b/g,
+      /\b(?:AIza[A-Za-z0-9_-]{30,}|gsk_[A-Za-z0-9]{20,}|sk-or-v1-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g,
       "[REDACTED]",
     )
     .slice(0, 1024);

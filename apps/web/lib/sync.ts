@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import type { ServerEvents, z } from "@devrescue/contracts";
 import type { Client } from "./api";
 import { ChangeNotice, IncidentNotice } from "./schema";
+import { latestOnly } from "./latest";
 
 export type Scope = "monitor" | "incident" | "listing" | "provider";
 type Marks = { all: number } & Record<Scope, number>;
@@ -25,6 +26,7 @@ export function useSync(token: string, origin: string) {
     const lastSeq: Partial<Record<Scope, number>> = {};
     const pending = new Set<Scope>();
     let debounce: ReturnType<typeof setTimeout> | undefined;
+    let ready = false;
     function flush() {
       debounce = undefined;
       const queued = [...pending];
@@ -36,17 +38,24 @@ export function useSync(token: string, origin: string) {
       });
     }
     function invalidation(scope: Scope, seq: number) {
-      if (seq <= (lastSeq[scope] ?? -1)) return;
+      if (!ready || seq <= (lastSeq[scope] ?? -1)) return;
       lastSeq[scope] = seq;
       pending.add(scope);
-      debounce ??= setTimeout(flush, 220);
+      debounce ??= setTimeout(flush, 650);
     }
-    const offline = () => setConnection("offline");
+    const offline = () => {
+      ready = false;
+      clearTimeout(debounce);
+      debounce = undefined;
+      pending.clear();
+      setConnection("offline");
+    };
     socket.on("disconnect", offline);
     socket.on("connect_error", offline);
     socket.on("connect", () => setConnection("connecting"));
     socket.on("sync.ready", (data) => {
-      if (data?.protocolVersion !== 1) return;
+      if (ready || data?.protocolVersion !== 1) return;
+      ready = true;
       for (const key of Object.keys(lastSeq) as Scope[]) delete lastSeq[key];
       pending.clear();
       clearTimeout(debounce);
@@ -107,10 +116,11 @@ export function useSync(token: string, origin: string) {
 export type Resource<T> = { data?: T; error?: unknown; loading: boolean };
 export function useResource<T extends z.ZodType>(
   client: Client,
-  path: string,
+  path: string | undefined,
   schema: T,
   mark: string | number,
 ): Resource<z.infer<T>> {
+  const queued = useRef<ReturnType<typeof latestOnly<number | string>> | undefined>(undefined);
   const [result, setResult] = useState<{
     path: string;
     client: Client;
@@ -120,22 +130,27 @@ export function useResource<T extends z.ZodType>(
   }>();
 
   useEffect(() => {
+    if (!path) return;
     const request = new AbortController();
-    let current = true;
-    void client.get(path, schema, request.signal).then(
-      (data) => {
-        if (current) setResult({ client, path, mark, data });
-      },
-      (error: unknown) => {
-        if (current) setResult({ client, path, mark, error });
-      },
-    );
+    const queue = latestOnly<number | string>(async (revision) => {
+      try {
+        const data = await client.get(path, schema, request.signal);
+        if (!request.signal.aborted) setResult({ client, path, mark: revision, data });
+      } catch (error) {
+        if (!request.signal.aborted) setResult({ client, path, mark: revision, error });
+      }
+    });
+    queued.current = queue;
     return () => {
-      current = false;
+      queued.current = undefined;
+      queue.close();
       request.abort();
     };
-  }, [client, path, schema, mark]);
+  }, [client, path, schema]);
 
+  useEffect(() => queued.current?.push(mark), [client, path, schema, mark]);
+
+  if (!path) return { loading: false };
   if (result?.client !== client || result.path !== path) return { loading: true };
   return { data: result.data, error: result.error, loading: result.mark !== mark };
 }

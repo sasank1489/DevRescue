@@ -8,6 +8,8 @@ The operator enters a launch-supplied local token into the loopback dashboard. H
 
 Every operator POST requires `Idempotency-Key` as a UUID and carries the expected version or current fixture epoch. Authenticate and structurally validate before evaluating stored receipts. Atomically store `{actor, key, request fingerprint, receipt}` with the accepted operation. Repeating the same request returns its receipt and does not rerun it. Reusing a key across payloads or paths returns `409 IDEMPOTENCY_CONFLICT`. Durable attempt uniqueness applies even after receipt expiry. Asynchronous actions return `202` with `{operationId, incidentId, state, version}`. Fetch snapshots to learn the eventual outcome.
 
+Mutation body parsing follows authentication and origin checks. Send uncompressed JSON. The browser schedules at most one in-flight snapshot request and the newest pending invalidation per resource. Socket.IO closes incomplete namespace connections after five seconds and bounds concurrent Engine.IO sessions.
+
 | Code | Meaning |
 | --- | --- |
 | `400 INVALID_INPUT`, `413 INPUT_TOO_LARGE`, `415 UNSUPPORTED_TYPE` | Invalid shape, invalid cursor/key, too much data or unexpected content type. |

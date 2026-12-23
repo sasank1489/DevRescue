@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { json, Router } from "express";
 import type { Request, Response } from "express";
 import {
   DEMO_ID,
@@ -52,6 +52,14 @@ const cursor = z
 const keyset = z.tuple([epoch, id]);
 const time = (value: unknown) => new Date(Number(value)).toISOString();
 type DbRow = Record<string, unknown>;
+const parseBody = json({ limit: "16kb", strict: true, inflate: false });
+const incidentProjection = `SELECT i.*,
+  (SELECT occurred_at FROM audit_events WHERE incident_id=i.id ORDER BY seq DESC LIMIT 1) AS latest_activity,
+  (SELECT json_extract(payload,'$.revision') FROM audit_events
+    WHERE incident_id=i.id AND type='incident.detected' ORDER BY seq LIMIT 1) AS detected_revision,
+  (SELECT count(*) FROM evidence WHERE incident_id=i.id AND kind='log') AS log_count,
+  (SELECT count(*) FROM evidence WHERE incident_id=i.id AND kind='probe') AS probe_count
+  FROM incidents AS i`;
 
 function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T> {
   const decoded = schema.safeParse(value);
@@ -72,19 +80,11 @@ function pageNext(rows: DbRow[], limit: number, field: string) {
     ? Buffer.from(JSON.stringify([Number(row[field]), row.id])).toString("base64url")
     : null;
 }
-function incidentView(db: Database, row: DbRow) {
-  const id = String(row.id);
-  const activity = db.connection
-    .prepare("SELECT occurred_at FROM audit_events WHERE incident_id=? ORDER BY seq DESC LIMIT 1")
-    .get(id);
-  const detection = db.connection
-    .prepare(
-      "SELECT json_extract(payload,'$.revision') AS revision FROM audit_events WHERE incident_id=? AND type='incident.detected' ORDER BY seq LIMIT 1",
-    )
-    .get(id);
-  const evidenceSummary = db.connection
-    .prepare("SELECT kind,count(*) AS count FROM evidence WHERE incident_id=? GROUP BY kind")
-    .all(id);
+function incidentView(row: DbRow) {
+  const evidenceSummary = [
+    { kind: "log", count: Number(row.log_count) },
+    { kind: "probe", count: Number(row.probe_count) },
+  ].filter((entry) => entry.count > 0);
   return {
     id: row.id,
     serviceId: row.service_id,
@@ -93,8 +93,8 @@ function incidentView(db: Database, row: DbRow) {
     version: row.state_version,
     openedAt: time(row.opened_at),
     closedAt: row.closed_at === null ? null : time(row.closed_at),
-    latestActivityAt: time(activity?.occurred_at ?? row.opened_at),
-    detectedRevision: detection?.revision ?? null,
+    latestActivityAt: time(row.latest_activity ?? row.opened_at),
+    detectedRevision: row.detected_revision ?? null,
     evidenceSummary,
     scenarioProvenance: "synthetic_demo",
   };
@@ -110,10 +110,12 @@ function evidenceView(row: DbRow) {
     payload: JSON.parse(String(row.payload)),
   };
 }
-function getIncident(db: Database, value: unknown) {
+function getIncident(db: Database, value: unknown, summary = false) {
   const incidentId = parse(IncidentId, value);
   const row = db.connection
-    .prepare("SELECT * FROM incidents WHERE service_id=? AND id=?")
+    .prepare(
+      (summary ? incidentProjection : "SELECT * FROM incidents") + " WHERE service_id=? AND id=?",
+    )
     .get(DEMO_ID, incidentId);
   if (!row) throw new HttpError(404, "NOT_FOUND", "Incident not found");
   return row;
@@ -225,11 +227,12 @@ export function phase4Routes(
       db = store();
     const rows = db.connection
       .prepare(
-        "SELECT * FROM incidents WHERE service_id=? AND (opened_at,id)<(?,?) ORDER BY opened_at DESC,id DESC LIMIT ?",
+        incidentProjection +
+          " WHERE service_id=? AND (opened_at,id)<(?,?) ORDER BY opened_at DESC,id DESC LIMIT ?",
       )
       .all(DEMO_ID, after?.[0] ?? Number.MAX_SAFE_INTEGER, after?.[1] ?? "", limit + 1);
     send(res, {
-      items: rows.slice(0, limit).map((item) => incidentView(db, item)),
+      items: rows.slice(0, limit).map(incidentView),
       nextCursor: pageNext(rows, limit, "opened_at"),
       snapshotSeq: snapshotSeq(db),
     });
@@ -237,10 +240,10 @@ export function phase4Routes(
   routes.get("/api/v1/incidents/:id", operator, (req, res) => {
     parse(empty, req.query);
     const db = store(),
-      row = getIncident(db, req.params.id);
+      row = getIncident(db, req.params.id, true);
     send(res, {
       incident: {
-        ...incidentView(db, row),
+        ...incidentView(row),
         targetRevision: db.snapshot().configRevision,
         latestAnalysis: null,
         proposal: null,
@@ -255,7 +258,7 @@ export function phase4Routes(
   });
   const prefix = "/api/v1/incidents/";
   const versionBody = z.strictObject({ version: epoch });
-  routes.post(prefix + ":id/analyses", operator, (req, res) => {
+  routes.post(prefix + ":id/analyses", operator, parseBody, (req, res) => {
     parse(empty, req.query);
     const incidentId = parse(IncidentId, req.params.id);
     const { data, key } = readMutation(
@@ -264,7 +267,7 @@ export function phase4Routes(
     );
     reply(res, workflow().diagnose(incidentId, data, key, prefix + incidentId + "/analyses"));
   });
-  routes.post(prefix + ":id/proposals/:proposalId/validations", operator, (req, res) => {
+  routes.post(prefix + ":id/proposals/:proposalId/validations", operator, parseBody, (req, res) => {
     parse(empty, req.query);
     const incidentId = parse(IncidentId, req.params.id),
       proposalId = parse(id, req.params.proposalId);
@@ -280,31 +283,36 @@ export function phase4Routes(
       ),
     );
   });
-  routes.post(prefix + ":id/validations/:validationId/decision", operator, (req, res) => {
-    parse(empty, req.query);
-    const incidentId = parse(IncidentId, req.params.id),
-      validationId = parse(id, req.params.validationId);
-    const { data, key } = readMutation(
-      req,
-      versionBody.extend({
-        decision: z.enum(["approve", "reject"]),
-        proposalId: id,
-        manifestDigest: Digest,
-        targetRevision: epoch,
-      }),
-    );
-    reply(
-      res,
-      workflow().decide(
-        incidentId,
-        validationId,
-        data,
-        key,
-        prefix + incidentId + "/validations/" + validationId + "/decision",
-      ),
-    );
-  });
-  routes.post(prefix + ":id/recoveries/:attemptId/reconcile", operator, (req, res) => {
+  routes.post(
+    prefix + ":id/validations/:validationId/decision",
+    operator,
+    parseBody,
+    (req, res) => {
+      parse(empty, req.query);
+      const incidentId = parse(IncidentId, req.params.id),
+        validationId = parse(id, req.params.validationId);
+      const { data, key } = readMutation(
+        req,
+        versionBody.extend({
+          decision: z.enum(["approve", "reject"]),
+          proposalId: id,
+          manifestDigest: Digest,
+          targetRevision: epoch,
+        }),
+      );
+      reply(
+        res,
+        workflow().decide(
+          incidentId,
+          validationId,
+          data,
+          key,
+          prefix + incidentId + "/validations/" + validationId + "/decision",
+        ),
+      );
+    },
+  );
+  routes.post(prefix + ":id/recoveries/:attemptId/reconcile", operator, parseBody, (req, res) => {
     parse(empty, req.query);
     const incidentId = parse(IncidentId, req.params.id),
       attemptId = parse(id, req.params.attemptId);
@@ -375,7 +383,7 @@ export function phase4Routes(
     });
   });
   for (const method of ["activate", "reset"] as const)
-    routes.post("/api/v1/demo/" + method, operator, (req, res) => {
+    routes.post("/api/v1/demo/" + method, operator, parseBody, (req, res) => {
       parse(empty, req.query);
       if (fixtureBusy)
         throw new HttpError(409, "OPERATION_BUSY", "Gateway fixture check is running");
@@ -416,7 +424,7 @@ export function phase4Routes(
       }));
     send(res, { items, snapshotSeq: snapshotSeq(db) });
   });
-  routes.post(PATH, operator, async (req, res) => {
+  routes.post(PATH, operator, parseBody, async (req, res) => {
     parse(empty, req.query);
     const { data, key } = readMutation(req, fixtureCheck);
     const db = store();
@@ -466,6 +474,7 @@ export function phase4Routes(
   routes.post(
     "/internal/v1/logs",
     authorize(config.DEMO_TOKEN, "internal", config.WEB_ORIGIN),
+    parseBody,
     (req, res) => {
       parse(empty, req.query);
       if (!req.is("application/json"))

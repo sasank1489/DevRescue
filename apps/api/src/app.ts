@@ -65,7 +65,6 @@ export function createApp(
     }
     next();
   });
-  app.use(express.json({ limit: "16kb", strict: true }));
   const send = (res: express.Response, data: unknown) =>
     res.json({ data, requestId: res.locals.requestId });
   const requireDatabase = () => {
@@ -136,9 +135,11 @@ export function createApp(
         ? error
         : error?.type === "entity.too.large"
           ? new HttpError(413, "INPUT_TOO_LARGE", "Request body is too large")
-          : error?.type === "entity.parse.failed"
-            ? new HttpError(400, "INVALID_INPUT", "Invalid JSON")
-            : new HttpError(500, "INTERNAL_ERROR", "Unexpected local error");
+          : error?.type === "encoding.unsupported" || error?.type === "charset.unsupported"
+            ? new HttpError(415, "UNSUPPORTED_TYPE", "Unsupported JSON encoding")
+            : error?.type === "entity.parse.failed"
+              ? new HttpError(400, "INVALID_INPUT", "Invalid JSON")
+              : new HttpError(500, "INTERNAL_ERROR", "Unexpected local error");
     res.status(safe.status).json({
       error: { code: safe.code, message: safe.message, retryable: safe.status === 503 },
       requestId: res.locals.requestId,

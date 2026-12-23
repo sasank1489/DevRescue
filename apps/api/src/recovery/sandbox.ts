@@ -61,6 +61,11 @@ export function createArgs(owner: string, manifest: ValidationManifest) {
     "none",
     "--ipc",
     "none",
+    "--cgroupns",
+    "private",
+    "--restart",
+    "no",
+    "--no-healthcheck",
     "--read-only",
     "--user",
     "65532:65532",
@@ -99,6 +104,7 @@ export function isolated(container: Inspect, image: string) {
     c.Entrypoint[0] === "/usr/local/bin/node" &&
     c.Cmd?.length === 1 &&
     c.Cmd[0] === "/opt/devrescue/runner.mjs" &&
+    c.Healthcheck?.Test?.join(" ") === "NONE" &&
     (c.Env ?? []).every((value) => /^(PATH|NODE_VERSION|YARN_VERSION)=/.test(value)) &&
     !Object.keys(c.Volumes ?? {}).length &&
     !Object.keys(c.ExposedPorts ?? {}).length &&
@@ -124,7 +130,12 @@ export function isolated(container: Inspect, image: string) {
     h.LogConfig?.Type === "none" &&
     (!h.PidMode || h.PidMode === "private") &&
     h.IpcMode === "none" &&
-    !h.Devices?.length
+    h.CgroupnsMode === "private" &&
+    h.RestartPolicy?.Name === "no" &&
+    !Object.keys(h.Tmpfs ?? {}).length &&
+    !h.Devices?.length &&
+    !h.DeviceRequests?.length &&
+    !h.DeviceCgroupRules?.length
   );
 }
 
@@ -138,6 +149,7 @@ type Inspect = {
     Tty?: boolean;
     Entrypoint?: string[];
     Cmd?: string[];
+    Healthcheck?: { Test?: string[] };
     Env?: string[];
     Volumes?: unknown;
     ExposedPorts?: unknown;
@@ -162,7 +174,12 @@ type Inspect = {
     LogConfig?: { Type?: string };
     PidMode?: string;
     IpcMode?: string;
+    CgroupnsMode?: string;
+    RestartPolicy?: { Name?: string };
+    Tmpfs?: unknown;
     Devices?: unknown[];
+    DeviceRequests?: unknown[];
+    DeviceCgroupRules?: unknown[];
   };
   Mounts?: unknown[];
 };
@@ -203,6 +220,7 @@ export function localDocker(): DockerCommand {
       signal.addEventListener("abort", abort, { once: true });
       if (signal.aborted) abort();
       const capture = (target: Buffer[]) => (chunk: Buffer) => {
+        if (fault) return;
         size += chunk.byteLength;
         if (size > OUTPUT_BYTES) {
           fault = new OutputLimit();

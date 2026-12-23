@@ -1,14 +1,19 @@
 import { fork, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, mkdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const token = "synthetic-browser-operator-only";
+const demoToken = "synthetic-browser-demo-token-only";
 const docker = Boolean(process.env.DEVRESCUE_SANDBOX_IMAGE_ID);
 const rollback = process.env.DEVRESCUE_BROWSER_ROLLBACK === "true";
-const screenshots = "codex-evidence/local/phase-06";
+const screenshots =
+  process.env.DEVRESCUE_BROWSER_PHASE === "07"
+    ? "codex-evidence/local/phase-07"
+    : "codex-evidence/local/phase-06";
 const children: ChildProcess[] = [];
 let directory: string | undefined;
 
@@ -26,7 +31,7 @@ test.beforeAll(async () => {
     WEB_ORIGIN: "http://127.0.0.1:43920",
     DATABASE_PATH: join(directory, "browser.sqlite"),
     OPERATOR_TOKEN: token,
-    DEMO_TOKEN: "synthetic-browser-demo-token-only",
+    DEMO_TOKEN: demoToken,
     LOG_LEVEL: "silent",
     AI_LIVE_ENABLED: "false",
     AI_DIAGNOSIS_LIVE_APPROVED: "false",
@@ -90,6 +95,36 @@ async function activateAndDiagnose(page: Page, scenario: "SCN-01" | "SCN-02" | "
   await page.getByRole("link", { name: "Open detected incident" }).click({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Approve candidate", exact: true })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "Evidence", exact: true })).toBeVisible();
+  if (scenario === "SCN-01") {
+    const id = new URL(page.url()).hash.split("/").at(-1);
+    const result = await page.request.get(
+      "http://127.0.0.1:43921/api/v1/incidents/" + id + "/evidence",
+      {
+        headers: { Authorization: "Bearer " + token },
+      },
+    );
+    expect(result.ok()).toBe(true);
+    const { data } = await result.json();
+    const probe = data.items.find((item: { kind: string }) => item.kind === "probe");
+    expect(probe).toBeTruthy();
+    const textCanary = '<strong data-evidence-canary="literal">Security canary</strong>';
+    const sent = await page.request.post("http://127.0.0.1:43921/internal/v1/logs", {
+      headers: { Authorization: "Bearer " + demoToken },
+      data: {
+        id: randomUUID(),
+        epoch: probe.fixtureEpoch,
+        revision: probe.revision,
+        correlationId: probe.correlationId,
+        observedAt: new Date().toISOString(),
+        severity: "warn",
+        code: "REQUEST_TIMEOUT",
+        message: textCanary,
+      },
+    });
+    expect(sent.status()).toBe(204);
+    await expect(page.getByText(textCanary, { exact: false })).toBeVisible();
+    await expect(page.locator("[data-evidence-canary]")).toHaveCount(0);
+  }
   await page.getByRole("button", { name: "Request fixture diagnosis" }).click();
   await expect(page.getByText("Fixture diagnosis · local", { exact: true })).toBeVisible();
   const expected = { "SCN-01": "750 ms", "SCN-02": "Accepting", "SCN-03": "200 ms" };
@@ -107,7 +142,21 @@ test("authenticates against the actual API, reconnects and renders a responsive 
   page,
   context,
 }) => {
-  await page.goto("/");
+  const cspErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Content Security Policy"))
+      cspErrors.push(message.text());
+  });
+  const response = await page.goto("/");
+  const policy = response?.headers()["content-security-policy"];
+  expect(policy).toMatch(/script-src [^;]*'nonce-[^']+'/);
+  expect(policy).not.toContain("unsafe-eval");
+  expect(policy?.match(/script-src ([^;]+)/)?.[1]).not.toContain("unsafe-inline");
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(response?.headers()["x-frame-options"]).toBe("DENY");
+  expect(response?.headers()["cache-control"]).toContain("no-store");
+  const second = await page.request.get("/");
+  expect(second.headers()["content-security-policy"]).not.toBe(policy);
   await page.getByRole("button", { name: "Connect operator", exact: true }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -118,6 +167,19 @@ test("authenticates against the actual API, reconnects and renders a responsive 
   await page.getByRole("dialog").getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible();
   await expect(page.getByText(/Latest request/)).toBeVisible({ timeout: 25_000 });
+  if (process.env.DEVRESCUE_BROWSER_PHASE === "07") {
+    const diagnostics = await context.newCDPSession(page);
+    try {
+      await diagnostics.send("Performance.enable");
+      const { metrics } = await diagnostics.send("Performance.getMetrics");
+      const heap = metrics.filter(
+        ({ name }) => name === "JSHeapUsedSize" || name === "JSHeapTotalSize",
+      );
+      await writeFile(join(screenshots, "edge-renderer-heap.json"), JSON.stringify(heap, null, 2));
+    } finally {
+      await diagnostics.detach();
+    }
+  }
   await page.screenshot({ path: join(screenshots, "overview.png"), animations: "disabled" });
   await context.setOffline(true);
   await expect(page.getByText("Updates disconnected", { exact: true })).toBeVisible();
@@ -156,6 +218,7 @@ test("authenticates against the actual API, reconnects and renders a responsive 
   expect(
     await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]),
   ).toEqual([0, 0, ""]);
+  expect(cspErrors).toEqual([]);
 });
 
 test("shows actual fixture diagnosis and drives guarded Docker recovery when configured", async ({

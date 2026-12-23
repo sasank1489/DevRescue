@@ -40,6 +40,7 @@ function harness(
     wait?: boolean;
     exit?: number;
     remote?: boolean;
+    extraDevice?: boolean;
   } = {},
 ) {
   let exists = false,
@@ -74,11 +75,15 @@ function harness(
             Tty: false,
             Entrypoint: ["/usr/local/bin/node"],
             Cmd: ["/opt/devrescue/runner.mjs"],
+            Healthcheck: { Test: ["NONE"] },
             Env: ["PATH=/usr/local/bin"],
           },
           HostConfig: {
             NetworkMode: "none",
             IpcMode: "none",
+            CgroupnsMode: "private",
+            RestartPolicy: { Name: "no" },
+            DeviceRequests: opts.extraDevice ? [{}] : [],
             ReadonlyRootfs: true,
             Privileged: opts.privileged ?? false,
             PublishAllPorts: false,
@@ -124,6 +129,15 @@ function harness(
   return { commands, command };
 }
 describe("Docker adapter with a mocked CLI transport", () => {
+  it("refuses an unexpected device request before execution", async () => {
+    const mock = harness({ extraDevice: true });
+    const result = await new DockerSandbox(image, db, mock.command).run(
+      job,
+      new AbortController().signal,
+    );
+    expect(result).toMatchObject({ status: "isolation_rejected", cleanup: "clean" });
+    expect(mock.commands.some((args) => args[1] === "start")).toBe(false);
+  });
   it("uses fixed arguments, enforces effective isolation and verifies owned cleanup", async () => {
     const args = createArgs(owner, job);
     for (const flag of [

@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Phase 6 covers the operator dashboard and real-time integration. Use the existing API and workflow guards. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
+Phase 7 covers defensive security review and bounded performance verification. Use the existing API and workflow guards and preserve the local-only operating model. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
 
 ## Project and boundaries
 

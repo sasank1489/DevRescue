@@ -245,6 +245,12 @@ describe("Phase 4 HTTP", () => {
     await get("/api/v1/incidents?limit=100").expect(400);
     const list = await get("/api/v1/incidents?limit=1").expect(200);
     const incidentId = list.body.data.items[0].id;
+    expect(list.body.data.items[0]).toMatchObject({
+      detectedRevision: db.snapshot().configRevision,
+      evidenceSummary: [{ kind: "probe", count: 3 }],
+    });
+    const detail = await get("/api/v1/incidents/" + incidentId).expect(200);
+    expect(detail.body.data.incident).toMatchObject(list.body.data.items[0]);
     const evidence = await get("/api/v1/incidents/" + incidentId + "/evidence?limit=1").expect(200);
     expect(evidence.body.data.items).toHaveLength(1);
     expect(evidence.body.data.nextCursor).toBeTruthy();

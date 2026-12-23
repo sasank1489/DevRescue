@@ -1,0 +1,9 @@
+
+> devrescue@0.1.0 security:docker
+> node scripts/sandbox-edge.mjs
+
+{"case":"actual nonzero exit","status":"failed","containerExitCode":2,"elapsedMs":9860,"cleanup":"clean"}
+{"case":"actual container with simulated malformed host reply","status":"invalid_output","containerExitCode":0,"elapsedMs":10109,"cleanup":"clean"}
+{"case":"actual running container stopped at shortened controller deadline","status":"timeout","containerExitCode":null,"elapsedMs":14573,"cleanup":"clean"}
+API listening on http://127.0.0.1:43941
+{"case":"real API startup reconciles seeded interruption with actual orphan","elapsedMs":8024,"duplicateSlotRejected":true,"cleanup":"clean","incident":"VALIDATION_FAILED","recoveryAttempts":0}

@@ -11,6 +11,7 @@ import { loadConfig } from "../src/config.js";
 import { openDatabase } from "../src/db/database.js";
 import type { Database } from "../src/db/database.js";
 import { attachSocket } from "../src/socket.js";
+import { redact } from "../src/security.js";
 
 const operator = "synthetic-operator-token-for-tests";
 const demo = "synthetic-demo-token-for-tests";
@@ -134,18 +135,48 @@ describe("API", () => {
     expect(res.body).toMatchObject({ epoch: 0, configRevision: 0 });
   });
   it("returns safe parser errors and enforces the body cap", async () => {
-    const res = await api()
-      .post("/api/v1/unknown")
+    await api()
+      .post("/api/v1/demo/reset")
       .set("Host", host)
+      .set("Origin", origin)
+      .type("json")
+      .send("{secret-canary")
+      .expect(401);
+    const res = await api()
+      .post("/api/v1/demo/reset")
+      .set("Host", host)
+      .set("Origin", origin)
+      .auth(operator, { type: "bearer" })
       .type("json")
       .send("{secret-canary")
       .expect(400);
     expect(res.text).not.toContain("secret-canary");
     await api()
-      .post("/api/v1/unknown")
+      .post("/api/v1/demo/reset")
       .set("Host", host)
+      .set("Origin", origin)
+      .auth(operator, { type: "bearer" })
       .send({ value: "x".repeat(17000) })
       .expect(413);
+    await api()
+      .post("/api/v1/demo/reset")
+      .set("Host", host)
+      .set("Origin", origin)
+      .auth(operator, { type: "bearer" })
+      .set("Content-Encoding", "gzip")
+      .send({ epoch: 0 })
+      .expect(415);
+  });
+  it("removes configured, GitHub-shaped and PEM credential text", () => {
+    const github = "github_pat_" + "x".repeat(30);
+    const pem = [
+      "-----BEGIN " + "PRIVATE KEY-----",
+      "synthetic-key-body",
+      "-----END " + "PRIVATE KEY-----",
+    ].join("\n");
+    expect(redact(operator + " | " + github + " | " + pem, [operator])).toBe(
+      "[REDACTED] | [REDACTED] | [REDACTED]",
+    );
   });
   it("redacts an unexpected error in the centralized error handler", async () => {
     const app = createApp(config(), () => {

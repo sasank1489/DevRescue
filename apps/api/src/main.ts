@@ -46,6 +46,7 @@ async function main() {
     ),
   );
   server.setTimeout(17000, (socket) => socket.destroy());
+  server.maxConnections = 64;
   const io = attachSocket(server, config, () => !stopping && database !== undefined);
   server.listen(config.API_PORT, config.API_HOST);
   const migrateOnly = process.argv.includes("--migrate-only");

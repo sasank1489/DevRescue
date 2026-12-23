@@ -1,1 +1,1 @@
-export default { experimental: { cpus: 1 } };
+export default { poweredByHeader: false, experimental: { cpus: 1 } };

@@ -1,0 +1,155 @@
+{
+  "sha": "b182e406fe5a3c43637b90f8e01d80cd1ab6fd7b",
+  "event": "workflow_dispatch",
+  "status": "success",
+  "created": "2026-12-23T06:08:50Z",
+  "url": "https://github.com/sasank1489/DevRescue/actions/runs/51262854623",
+  "jobs": [
+    {
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npx --yes npm@11.17.0 ci --ignore-scripts",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check tracked credentials",
+          "conclusion": "success"
+        },
+        {
+          "name": "Audit production dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Report full dependency advisories",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run typecheck",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run format:check",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run db:verify",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm test",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run build",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run node scripts/smoke.mjs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run node scripts/recovery-smoke.mjs",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install Chromium for the manual keyless browser check",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify dashboard authentication, reconnect, and keyless diagnosis",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ],
+      "status": "success",
+      "name": "foundation",
+      "url": "https://github.com/sasank1489/DevRescue/actions/runs/51262854623/job/158348854604"
+    },
+    {
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npx --yes npm@11.17.0 ci --ignore-scripts",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run build:contracts && npm run build -w @devrescue/demo",
+          "conclusion": "success"
+        },
+        {
+          "name": "Fetch the pinned Alpine security updates",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run docker build --platform linux/amd64 --network none -f docker/validation.Dockerfile -t devrescue-validation:ci .",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify the pinned Trivy download",
+          "conclusion": "success"
+        },
+        {
+          "name": "Scan the validation image with pinned Trivy",
+          "conclusion": "success"
+        },
+        {
+          "name": "Report findings and enforce the critical gate",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ],
+      "status": "success",
+      "name": "validation-image-audit",
+      "url": "https://github.com/sasank1489/DevRescue/actions/runs/51262854623/job/158348855215"
+    }
+  ]
+}

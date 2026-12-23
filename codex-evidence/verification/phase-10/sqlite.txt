@@ -1,0 +1,5 @@
+
+> devrescue@0.1.0 db:verify
+> node scripts/sqlite-gate.mjs
+
+SQLite 3.53.3: file-backed foreign keys, WAL abrupt-exit recovery, repeat migration, commit, rollback and reopen passed.

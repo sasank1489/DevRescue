@@ -1,14 +1,23 @@
 # DevRescue
 
-DevRescue is a local incident detection, diagnosis, and recovery tool for solo developers and small teams running services without dedicated on-call staff. It is a solo entry for the GeeksforGeeks × OpenAI Codex Hackathon.
+**Detect a failing service, test a recovery in isolation, and verify the result after approval.**
 
-When a service starts failing, developers often have to correlate scattered signals, make a change under pressure, and decide whether the service really recovered. DevRescue ties those decisions to one incident record. It correlates synthetic logs and health metrics, proposes an evidence-linked configuration change, reproduces the failure and tests the change in Docker, then asks an operator to approve applying the checked change to a local demo service. The timeline records the health check after application and any rollback.
+DevRescue is a local incident-response tool for solo developers and small teams. It connects health probes, correlated logs, a proposed configuration change, sandbox results, and the operator's decision in one incident timeline.
 
-**Phase 6 adds the operator dashboard.** Use it to monitor the synthetic service, review diagnosis and Docker validation evidence, explicitly approve a checked change, and see the outcome of live verification or rollback.
+![DevRescue dashboard with monitoring and incident history](codex-evidence/screenshots/phase-06/overview.png)
 
-## Windows runnable release
+## How recovery works
 
-Use Windows PowerShell, Node.js `24.19.0`, and npm `11.17.0`. The default release uses keyless fixtures and generates distinct local credentials. Docker Desktop with WSL2 is required for real sandbox validation. See the [Phase 9 release guide](docs/phase-09-release-deployment.md) for image preparation, alternate ports, verification commands, and the current release status.
+1. Three qualifying failures open one incident for the local synthetic service. Probe results and structured logs are retained as revision-linked evidence.
+2. The AI gateway returns a probable cause and one typed configuration candidate. It checks model eligibility, budgets, response validity and provenance, with bounded failover. The default demo uses visibly labeled fixture responses.
+3. A disposable Docker job reproduces the failing baseline, evaluates the exact candidate and checks an unaffected path. The sandbox uses a fixed image and command, a non-root user, no outbound network or host mounts, and enforced resource limits.
+4. An operator reviews and explicitly approves the passing candidate. The API checks the revision before applying it, then waits for three healthy live probes. Failed verification restores the previous configuration and reports service health separately.
+
+The Next.js dashboard uses TypeScript, Tailwind CSS, shadcn-style components and Socket.IO. Express owns the lifecycle and writes to SQLite through Drizzle. An independent Node.js demo service provides the controlled fault target. [Architecture](docs/architecture/README.md) · [Recovery screenshot](codex-evidence/screenshots/phase-06/recovery.png) · [Rollback screenshot](codex-evidence/screenshots/phase-06/rollback.png)
+
+## Quick start on Windows x64
+
+Use Windows PowerShell, Node.js `24.19.0`, npm `11.17.0`, and Docker Desktop with the WSL2 Linux engine for validation. Installation and image preparation require network access.
 
 ```powershell
 npm ci --ignore-scripts
@@ -18,65 +27,35 @@ npm run build
 npm run start:release
 ```
 
-Open [the local dashboard](http://127.0.0.1:3000) and enter the operator token from the ignored `.env`. Press Ctrl+C in the launcher terminal to stop the three services. The API initializes SQLite on first launch. For actual sandbox recovery, follow the pinned image preparation steps in the release guide.
+Open [the local dashboard](http://127.0.0.1:3000). Get the operator token from the ignored `.env` in a local editor. The launcher starts three loopback processes and initializes SQLite. Press Ctrl+C to stop them. Follow the [pinned Docker image preparation](docs/phase-09-release-deployment.md#install-and-run) before testing a change in the sandbox.
 
-## Local development
+| Scenario | What to show |
+| --- | --- |
+| SCN-01 | Sustained request timeout, validated timeout change, operator approval and verified recovery |
+| SCN-02 | Readiness misconfiguration, passing typed correction and verified recovery |
+| SCN-03 | Ineffective candidate fails validation and approval remains blocked |
+| Controlled rollback | An approved change fails live verification. The prior configuration is restored while the service remains unhealthy. |
 
-Use Windows PowerShell, Node.js `24.19.0`, and npm `11.17.0`. Docker is optional for running this foundation. Start with roughly 1 GiB free RAM for install and build, and run expensive checks serially.
+[Three-to-five-minute demo script](docs/demo-script.md) · [Windows release guide](docs/phase-09-release-deployment.md) · [Proposed v1.0.0 release notes](docs/release-notes-v1.0.0.md)
 
-```powershell
-npm ci --ignore-scripts
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-# Edit .env. Set distinct local OPERATOR_TOKEN and DEMO_TOKEN values.
-# Each token needs 24 to 128 letters, digits, underscores or hyphens.
-$env:NEXT_TELEMETRY_DISABLED = '1'
-npm run build
-npm run db:migrate
-npm run dev
-```
+## Verified results
 
-`npm run dev` starts the built Express API and independent demo service. Press Ctrl+C to stop both. In a second terminal, run `npm run start -w @devrescue/web` and open [the local dashboard](http://127.0.0.1:3000). Connect with the operator token from `.env`. For dashboard development, `npm run dev:web` starts Next.js in development mode. API startup automatically applies reviewed migrations and seeds the fixed synthetic service. The optional migration command acquires the normal API listener and requires the API port to be free. Runtime state is ignored by Git under `.devrescue-local/`.
+| Check | Result |
+| --- | --- |
+| Automated tests | 83 passed. Detection coverage 94.01% lines / 82.78% branches. Gateway 94.14% / 81.33%, recovery 88.23% / 75.63%. |
+| Recovery | 20/20 successful SCN-01 and SCN-02 recoveries and 5/5 ineffective candidates blocked |
+| Timing | 5.917 s detection p95. 55 ms timeline-render p95 over 20 operator-initiated transitions. |
+| Container security | Local pinned Trivy scan reported zero findings. The public remote Trivy and critical gate steps passed at `b182e40`. |
+| Host memory | An initial run peaked at 7,621 MiB. The matched retest after closing idle applications peaked at 7,160 MiB, just 8 MiB below the 7,168 MiB ceiling. |
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:3001/api/v1/health/live
-Invoke-RestMethod http://127.0.0.1:3001/api/v1/health/ready
-npm run typecheck
-npm run lint
-npm run format:check
-npm run db:verify
-npm run test:unit
-npm run test:integration
-npm test
-```
+[CI run with Foundation, Chromium and image audit](https://github.com/sasank1489/DevRescue/actions/runs/51262854623) · [Verification details](codex-evidence/verification-summary.md)
 
-The workspace layout is `apps/web`, `apps/api`, `apps/demo` and `packages/contracts`. Database migrations live in `apps/api/drizzle`. Tests live beside the apps and in `tests/`. Repository utilities are in `scripts/`, CI in `.github/workflows/`, and sandbox image and runner assets in `docker/`.
+![Successful Foundation CI run at b182e40](codex-evidence/screenshots/phase-09/github-actions-success.png)
 
-For endpoint auth, migration findings and local verification, see the [Phase 3 foundation report](docs/phase-03-foundation.md).
+## Providers, scope and release status
 
-For synthetic controls, fixture failover, monitoring settings, and the manual free-provider setup, see the [Phase 4 report](docs/phase-04-monitoring-ai-gateway.md). The real-process check is `node scripts/smoke.mjs` after building contracts, API, and demo. It needs neither Docker nor provider credentials.
+Implemented adapters support Gemini, Groq and OpenRouter. Mocked transport tests and deterministic fixtures cover routing and response handling. Live execution and free account eligibility remain unverified. Keep fixture mode enabled for the demo. [Optional live verification procedure](docs/release-notes-v1.0.0.md#optional-live-provider-verification)
 
-The [Phase 5 report](docs/phase-05-diagnosis-sandbox-recovery.md) describes approval, recovery, and restart reconciliation. Run `node scripts/recovery-smoke.mjs` for the Docker-independent diagnosis and proposal checks. Actual validation requires an inspected local image and developer confirmation that Docker Desktop is running.
+The release demonstrates one local synthetic service. Future work includes repeatable memory profiling and an explicitly approved free-account live smoke test. The v1.0.0 tag and release are pending approval and verification at the final commit. [Submission checklist](docs/final-submission-checklist.md)
 
-The [Phase 6 report](docs/phase-06-frontend-dashboard.md) describes dashboard views, authentication, real-time behavior, and local browser verification. It includes alternate loopback startup commands for Windows port reservations. Stop services on those alternate ports before `npm run test:browser`.
-
-The [Phase 7 report](docs/phase-07-security-performance.md) records the security review, dependency checks, bounded benchmarks and sandbox verification. Run `npm run security:credentials` to check workspace text files without printing matched values. Run `npm run benchmark -- --web` after a production build to measure the temporary local stack.
-
-The [Phase 8 report](docs/phase-08-testing-review.md) tracks acceptance criteria, Docker and browser evidence, CI and Trivy findings, performance, and the remaining release gates.
-
-## MVP scope
-
-- One local Node.js demo service, one operator, and three repeatable fixtures covering a timeout, a readiness misconfiguration, and a rejected recovery proposal.
-- A Next.js dashboard and an Express backend with SQLite incident history and live Socket.IO updates.
-- A zero-cost AI gateway with verified provider eligibility, bounded failover, quota tracking, circuit breakers, response validation, and caching. A labeled fixture mode supports a keyless demo.
-- An isolated Docker check, explicit human approval, live health verification, and rollback on failed recovery verification.
-- A clean local release for Windows with PowerShell and Docker Desktop/WSL2, with public source and authentic Codex evidence planned for submission.
-
-## Project documents
-
-- [Requirements](docs/requirements.md) and [scope, scenarios, and provider eligibility](docs/project-scope.md)
-- [User stories](docs/user-stories.md) and [acceptance criteria](docs/acceptance-criteria.md)
-- [Risk register](docs/risk-register.md) and [success metrics](docs/success-metrics.md)
-- [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
-- [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
-
-Phase 10 requires explicit developer approval.
+[Codex Evidence Pack](codex-evidence/README.md) · [Requirements](docs/requirements.md) · [Acceptance criteria](docs/acceptance-criteria.md) · [Submission draft](docs/hackathon-submission.md)

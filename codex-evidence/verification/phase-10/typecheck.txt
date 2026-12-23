@@ -1,0 +1,27 @@
+
+> devrescue@0.1.0 typecheck
+> npm run build:contracts && npm run typecheck --workspaces --if-present
+
+
+> devrescue@0.1.0 build:contracts
+> npm run build -w @devrescue/contracts
+
+
+> @devrescue/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @devrescue/api@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @devrescue/demo@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+
+> @devrescue/web@0.1.0 typecheck
+> tsc --noEmit
+
+
+> @devrescue/contracts@0.1.0 typecheck
+> tsc -p tsconfig.json --noEmit

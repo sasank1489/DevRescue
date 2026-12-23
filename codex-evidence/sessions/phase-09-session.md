@@ -1,0 +1,9 @@
+# Phase 9 — Release remediation and rehearsal
+
+Historical summary from the available conversation, [Phase 9 report](../../docs/phase-09-release-deployment.md) and [preserved artifacts](../verification/phase-09/). Started 2026-12-23 at 10:52:48 +05:30 on main at `39d3b59`. GPT-6.2 Sol and High reasoning were developer-supplied. The developer's resulting commit is [b182e40](https://github.com/sasank1489/DevRescue/commit/b182e40).
+
+The developer requested remediation of CI and container findings, a clean Windows release, and a measured keyless rehearsal. Reproduced the same-millisecond SQLite ordering issue on Linux and repaired exact correlation and deterministic ties. The updated Docker build uses pinned Node, signed Alpine updates, and omits unused Node package tooling. A first scan found one medium zlib issue, and the final scan after its patch reported zero findings. The release launcher starts three loopback processes without exposing credentials.
+
+83 tests passed with zero failures or skips. Detection coverage was 94.01% lines and 82.78% branches. Twenty positive trials recovered, five ineffective proposals were blocked, and controlled rollback restored the configuration while health remained unhealthy. Detection p95 was 5.917 seconds and timeline rendering p95 was 55 ms across 20 operator-initiated changes. Retention held at 100 incidents and 50 MiB managed evidence. A launcher probe was corrected to examine the IPC message rather than the optional handle tuple. The original 7,621 MiB warm peak failed and the matched retest was 7,160 MiB, 8 MiB below the ceiling, after the developer closed idle applications. No live AI call or additional spending occurred.
+
+After the phase, the developer dispatched [run 51262854623](https://github.com/sasank1489/DevRescue/actions/runs/51262854623). Phase 10 separately verified its public job and step conclusions and preserved the original screenshot. Publication still needs approval.

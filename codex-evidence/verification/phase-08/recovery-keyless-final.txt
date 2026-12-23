@@ -1,0 +1,9 @@
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+SCN-01: fixture diagnosis and bound proposal verified; Docker admission disabled.
+SCN-02: fixture diagnosis and bound proposal verified; Docker admission disabled.
+SCN-03: fixture diagnosis and bound proposal verified; Docker admission disabled.
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+API and demo restart preserved runtime revision, incident evidence, timeline and fixture cache.
+Docker-independent recovery smoke passed.

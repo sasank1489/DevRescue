@@ -1,0 +1,23 @@
+
+> devrescue@0.1.0 test
+> npm run build:contracts && vitest run
+
+
+> devrescue@0.1.0 build:contracts
+> npm run build -w @devrescue/contracts
+
+
+> @devrescue/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+
+ RUN  v5.1.2 [workspace]
+
+
+ Test Files  9 passed (9)
+      Tests  83 passed (83)
+   Start at  11:46:08
+   Duration  29.40s (tests 75%, import 23%, transform 1%)
+
+    Isolate  9 workers spawned · ~1.56s startup each (spawn + environment, per file)
+             at least ~12.49s faster with isolate: false — reuses workers across files instead of one per file

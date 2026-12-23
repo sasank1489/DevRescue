@@ -1,0 +1,32 @@
+API listening on http://127.0.0.1:43881
+Demo listening on http://127.0.0.1:43882
+▲ Next.js 16.5.3
+- Local:         http://127.0.0.1:43880
+- Network:       http://127.0.0.1:43880
+✓ Ready in 236ms
+✓ Running next.config.mjs took 33ms
+DevRescue is ready at http://127.0.0.1:43880. Press Ctrl+C to stop.
+{"baselineMiB":7039,"peakMiB":7297,"afterCleanupMiB":7084,"samples":[{"time":"2026-12-23T05:45:22.401Z","usedMiB":7039},{"time":"2026-12-23T05:45:23.431Z","usedMiB":7032},{"time":"2026-12-23T05:45:24.435Z","usedMiB":7088},{"time":"2026-12-23T05:45:25.452Z","usedMiB":7102},{"time":"2026-12-23T05:45:26.460Z","usedMiB":7165},{"time":"2026-12-23T05:45:27.467Z","usedMiB":7239},{"time":"2026-12-23T05:45:28.485Z","usedMiB":7297},{"time":"2026-12-23T05:45:29.493Z","usedMiB":7226},{"time":"2026-12-23T05:45:30.494Z","usedMiB":7267},{"time":"2026-12-23T05:45:30.626Z","usedMiB":7084}]}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'ready',
++   undefined
+  ]
+
+    at file:///[workspace]/.devrescue-local/phase09-rehearsal-31427ad3d840473fbaaf9487d51b8bc9/check-release-launcher.mjs:54:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'ready', undefined ],
+  expected: [ 'ready' ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.19.0

@@ -1,5 +1,7 @@
 # Phase 9 release remediation and Windows runnable release
 
+Phase 10 follow-up: [run 51262854623](https://github.com/sasank1489/DevRescue/actions/runs/51262854623) later passed at `b182e40`, including the Chromium and Trivy gates. The remaining remote checks refer to the final Phase 10 commit. See the [final checklist](final-submission-checklist.md).
+
 Session started on **2026-12-23 at 10:52:48 +05:30**, in a clean Windows checkout on `main` at `39d3b59` tracking `origin/main`. The developer selected GPT-6.2 Sol and High reasoning effort. Those settings were supplied by the developer. Runtime model configuration and token consumption were not independently recorded. Additional expenditure was ₹0.
 
 ## Release design

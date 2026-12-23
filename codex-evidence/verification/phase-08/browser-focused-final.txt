@@ -1,0 +1,20 @@
+
+> devrescue@0.1.0 test:browser
+> playwright test --grep authenticates against
+
+[WebServer] (node:25164) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:25360) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:24304) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+API listening on http://127.0.0.1:43921
+(node:15152) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Demo listening on http://127.0.0.1:43922
+  ok 1 tests\browser\dashboard.spec.ts:158:1 › authenticates against the actual API, reconnects and renders a responsive overview (5.2s)
+
+  1 passed (18.8s)

@@ -1,0 +1,48 @@
+
+> devrescue@0.1.0 test:coverage
+> npm run build:contracts && vitest run --coverage --coverage.reportsDirectory=codex-evidence/local/phase-09/coverage
+
+
+> devrescue@0.1.0 build:contracts
+> npm run build -w @devrescue/contracts
+
+
+> @devrescue/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+
+ RUN  v5.1.2 [workspace]
+      Coverage enabled with v8
+
+
+ Test Files  9 passed (9)
+      Tests  83 passed (83)
+   Start at  11:09:47
+   Duration  25.89s (tests 85%, import 13%, worker 1%, transform 1%)
+
+    Isolate  9 workers spawned · ~1.07s startup each (spawn + environment, per file)
+             at least ~8.52s faster with isolate: false — reuses workers across files instead of one per file
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|----------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|----------------------
+All files       |   88.08 |    78.64 |   93.87 |   90.72 |
+ src            |   93.27 |    82.78 |     100 |   94.01 |
+  monitoring.ts |      88 |    69.56 |     100 |   89.58 | 63-65,116-118
+  telemetry.ts  |    97.1 |    90.78 |     100 |    97.1 | 214,232
+ src/ai         |   90.16 |    81.33 |   89.58 |   94.14 |
+  gateway.ts    |   86.95 |     82.9 |   85.71 |   91.66 | ...0-355,360-371,380
+  providers.ts  |   96.38 |     78.5 |      95 |   98.71 | 206
+ src/recovery   |    85.8 |    75.63 |      95 |   88.23 |
+  domain.ts     |   85.71 |    84.37 |   90.47 |   89.58 | ...9,195,244,342,382
+  verify.ts     |   81.25 |    72.44 |   96.15 |   84.56 | ...1,323,386,428-434
+  workflow.ts   |   89.62 |    71.66 |   96.96 |   90.54 | ...9,688,699,727,740
+----------------|---------|----------|---------|---------|----------------------
+
+=============================== Coverage summary ===============================
+Statements   : 88.08% ( 754/856 )
+Branches     : 78.64% ( 674/857 )
+Functions    : 93.87% ( 138/147 )
+Lines        : 90.72% ( 724/798 )
+================================================================================

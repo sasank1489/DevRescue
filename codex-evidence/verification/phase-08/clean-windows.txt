@@ -1,0 +1,7 @@
+
+added 342 packages in 2m
+devrescue@0.1.0 [workspace]\codex-evidence\local\phase-08\clean-lock-0c283e35110d4224ac05617e8b1352cb
+├── @vitest/coverage-v8@5.1.2
+└── rollup@npm:@rollup/wasm-node@4.71.1
+
+Removed the disposable manifest-only workspace.

@@ -1,0 +1,20 @@
+prettier-write exit=0 freeBeforeMiB=1279
+typecheck exit=0 freeBeforeMiB=1274
+lint exit=0 freeBeforeMiB=1334
+format exit=0 freeBeforeMiB=1218
+sqlite exit=0 freeBeforeMiB=1302
+coverage-run exit=0 freeBeforeMiB=1247
+build exit=0 freeBeforeMiB=1158
+credentials exit=0 freeBeforeMiB=1237
+audit-full exit=0 freeBeforeMiB=1114
+audit-production exit=0 freeBeforeMiB=1135
+smoke exit=0 freeBeforeMiB=865
+recovery-keyless-final exit=0 freeBeforeMiB=969
+docker-edge exit=0 freeBeforeMiB=890
+browser-focused-final exit=0 freeBeforeMiB=850
+coverage-final exit=0 freeBeforeMiB=877
+lint-final exit=0 freeBeforeMiB=681
+format-final exit=0 freeBeforeMiB=798
+typecheck-final exit=0 freeBeforeMiB=863
+credentials-final exit=0 freeBeforeMiB=1202
+clean-windows exit=0

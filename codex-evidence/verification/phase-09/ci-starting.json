@@ -1,0 +1,147 @@
+{
+  "conclusion": "failure",
+  "head": "39d3b594ef298fee115fa6188bb1ae7740c07c90",
+  "event": "workflow_dispatch",
+  "jobs": [
+    {
+      "conclusion": "failure",
+      "name": "validation-image-audit",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npx --yes npm@11.17.0 ci --ignore-scripts",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run build:contracts && npm run build -w @devrescue/demo",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run docker build --network none -f docker/validation.Dockerfile -t devrescue-validation:ci .",
+          "conclusion": "success"
+        },
+        {
+          "name": "Verify the pinned Trivy download",
+          "conclusion": "success"
+        },
+        {
+          "name": "Scan the validation image with pinned Trivy",
+          "conclusion": "success"
+        },
+        {
+          "name": "Report findings and enforce the critical gate",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "name": "foundation",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npx --yes npm@11.17.0 ci --ignore-scripts",
+          "conclusion": "success"
+        },
+        {
+          "name": "Check tracked credentials",
+          "conclusion": "success"
+        },
+        {
+          "name": "Audit production dependencies",
+          "conclusion": "success"
+        },
+        {
+          "name": "Report full dependency advisories",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run typecheck",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run format:check",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm run db:verify",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run npm test",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Run npm run build",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run node scripts/smoke.mjs",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run node scripts/recovery-smoke.mjs",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Install Chromium for the manual keyless browser check",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Verify dashboard authentication, reconnect, and keyless diagnosis",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

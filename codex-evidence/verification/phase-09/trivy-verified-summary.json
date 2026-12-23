@@ -1,0 +1,8 @@
+{
+  "targets": [
+    "/scan/validation-final.tar (alpine 3.24.4)"
+  ],
+  "image": "sha256:1ec3b65acdc23cff0797731e0d85d367a4ad4776a373ea62b112c1cd638710b7",
+  "count": 0,
+  "residual": []
+}

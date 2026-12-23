@@ -1,0 +1,8 @@
+typecheck exit=0
+sqlite exit=0
+test exit=0
+audit-full exit=0
+audit-production exit=0
+security:credentials exit=0
+lint exit=0
+format:check exit=0

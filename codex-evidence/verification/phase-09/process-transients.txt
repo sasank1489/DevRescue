@@ -1,0 +1,112 @@
+API listening on http://127.0.0.1:43881
+Demo listening on http://127.0.0.1:43882
+▲ Next.js 16.5.3
+- Local:         http://127.0.0.1:43880
+- Network:       http://127.0.0.1:43880
+✓ Ready in 527ms
+✓ Running next.config.mjs took 70ms
+DevRescue is ready at http://127.0.0.1:43880. Press Ctrl+C to stop.
+{"startupMs":8635,"idle":{"app":[{"role":"api","Id":19660,"WorkingSet64":101175296},{"role":"demo","Id":20272,"WorkingSet64":77774848},{"role":"web","Id":24548,"WorkingSet64":99340288}],"edge":[null],"docker":[{"ProcessName":"com.docker.backend","Id":6508,"WorkingSet64":101355520},{"ProcessName":"com.docker.backend","Id":14692,"WorkingSet64":23773184},{"ProcessName":"vmmemWSL","Id":11340,"WorkingSet64":695324672}]}}
+{"event":"request_complete","requestId":"becf5944-118c-439f-a620-df512d2226e4","status":401}
+{"browserAuthenticated":true,"liveSocket":true,"loaded":{"app":[{"role":"api","Id":19660,"WorkingSet64":68755456},{"role":"demo","Id":20272,"WorkingSet64":62693376},{"role":"web","Id":24548,"WorkingSet64":95870976}],"edge":[{"ProcessName":"msedge","Id":10440,"WorkingSet64":136802304},{"ProcessName":"msedge","Id":11272,"WorkingSet64":49168384},{"ProcessName":"msedge","Id":13004,"WorkingSet64":23932928},{"ProcessName":"msedge","Id":16060,"WorkingSet64":22261760},{"ProcessName":"msedge","Id":25116,"WorkingSet64":173215744},{"ProcessName":"msedge","Id":25148,"WorkingSet64":124309504}],"docker":[{"ProcessName":"com.docker.backend","Id":6508,"WorkingSet64":75034624},{"ProcessName":"com.docker.backend","Id":14692,"WorkingSet64":12398592},{"ProcessName":"vmmemWSL","Id":11340,"WorkingSet64":438636544}]}}
+{"event":"demo_probe","correlationId":"563a6458-4ad6-450f-bf7b-5a318bdc1f8a","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"7091e835-b2a7-4f94-8267-417ce75e4ad7","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"c77228e7-ed9e-43df-9702-6c8abbc053ea","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"2b447376-0a21-4295-9f2d-3d5cacfbe30a","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"125f8b5b-4756-42ea-8430-c3fff5228a10","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"62a437c5-3b10-4fe7-8117-4b9a6dedf566","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"ab62cd51-3c17-4c4f-b01a-f400e7f38b92","code":"READINESS_MISCONFIGURED","ok":false,"revision":1,"epoch":1}
+{"event":"demo_probe","correlationId":"c6018d47-3161-42a2-8f3d-96eab6e12ade","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"5ff87884-08b5-40fb-acb1-54e90c6772aa","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"b094b677-8778-4fdf-bbf4-782b391e5cb3","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"531e6a59-20f3-41e1-ad0d-da498b735698","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"7030b363-19d9-4c34-8292-c7b65bc046ea","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"487e4e47-6338-48e4-aa83-6a6c4e6c39f5","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"c851e800-9337-4d8d-8670-c8149a107db7","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"c16a46b5-e065-457f-92b1-39bceca63d04","code":"READINESS_MISCONFIGURED","ok":false,"revision":3,"epoch":3}
+{"event":"demo_probe","correlationId":"943651d4-3bc4-4799-8216-f7c7a1460fbb","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"a8cebab8-2e73-4b8b-ba14-e80c67d54103","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"79614b19-7ced-4424-bc70-ae843f95d516","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"8d313928-b46a-4dc5-9600-008f3601e91f","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"a9d7ffee-a39a-402f-ac95-12c99ec6426e","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"567ac4fa-bf9b-4e2f-8f93-4742db5eca01","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"260fa6da-e389-4f91-8c09-a0ed7ee432a9","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"e79982ec-841c-436b-9902-0ae3b139674a","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"61cb5a0f-f318-416e-bc59-aefb936558a6","code":"READINESS_MISCONFIGURED","ok":false,"revision":5,"epoch":5}
+{"event":"demo_probe","correlationId":"7cf30830-9e85-4052-8a08-9202fe575623","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"5c3b31b6-48de-4c3e-b60c-1d53f7a52f70","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"25a3124b-db91-4c7d-8363-706821c28fca","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"f35c6406-122b-4eef-82a7-b1efc29e81fb","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"f8e1d889-f831-46e1-89ec-ed07dae9c045","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"5131003a-d908-419d-90ce-2ba2bff78d0d","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"cdc8ad67-a252-48e7-9590-896f5a8257c1","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"9962d471-3b38-46e0-b670-79217a1033fe","code":"READINESS_MISCONFIGURED","ok":false,"revision":7,"epoch":7}
+{"event":"demo_probe","correlationId":"ac4b279e-0489-4412-a25b-b6092ee422f4","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"9959c6e0-ea9a-4a21-adc3-550c2db845ec","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"e7f4ef8d-bce2-491f-9adb-21727c5bc686","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"a8da58c5-5d7e-46aa-8df7-8feff07828d4","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"d8c1d4a8-a385-4989-93f5-73829831ae45","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"f4f90836-517f-4da5-91f6-305bb2d3efb3","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"677687bb-62e5-45f7-97c4-e796136b47aa","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"7db1cb6e-beae-4e23-ad5b-bb59326f5173","code":"READINESS_MISCONFIGURED","ok":false,"revision":9,"epoch":9}
+{"event":"demo_probe","correlationId":"7af5c5af-12a2-4ab2-becc-2e3c2400b807","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"73a240f6-9d84-4862-bed6-67ad571b486e","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"66ba5f39-56df-4d03-8aef-94c0c28454ff","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"ad58bf4b-4601-4f59-a0fc-7496b5f43308","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"48ccfdeb-60ba-4a59-adeb-985e77b2c5b8","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"21e5e21a-f1d7-4b8c-b2f3-88dd1a538cd5","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"30a136d1-1c40-4b93-87de-96f35ef77711","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"b30bc626-b627-4138-9474-035f4a843cc1","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"59ee8109-84d6-4eea-87a7-4d42b9209787","code":"READINESS_MISCONFIGURED","ok":false,"revision":11,"epoch":11}
+{"event":"demo_probe","correlationId":"4e7dbb55-fb24-430b-a436-6b6db7b83a74","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"e1ac38c4-058e-403e-9786-d685b9f959ec","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"2e416a07-a0ce-4635-945b-c93a6ca53975","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"cbd93121-7417-4966-99fb-9797642b2fa7","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"4cf56d91-e39a-464a-9097-31889e34fd06","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"5b728083-2c17-4901-857a-45a78a9ee174","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"af746b42-ff91-4aa3-9e52-aae3e348d9af","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"4d9252d3-cc4e-4bd9-ae07-a7667dd02c9d","code":"READINESS_MISCONFIGURED","ok":false,"revision":13,"epoch":13}
+{"event":"demo_probe","correlationId":"e601bb16-b4fb-46d7-8983-8130923d40b6","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"88e65e03-a8d9-4dec-be16-36f8045795ae","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"f1d9f132-d0c5-407b-a6b9-b692aaf73a46","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"4b3f61d4-12c2-4c48-a096-a7af399116ff","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"225681aa-612d-4bf8-949c-275faf00675b","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"11a60ca6-d5a3-4632-8884-12fde505ed50","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"8d7aaa01-6de3-45d3-8030-3e3622df1b12","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"ff8d9cc0-9099-4652-a83d-24c578df4194","code":"READINESS_MISCONFIGURED","ok":false,"revision":15,"epoch":15}
+{"event":"demo_probe","correlationId":"32040427-4a1c-4fa6-a062-22a383f488f4","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"1bf12cb0-5d4a-4fcb-ba64-eb38a54f6615","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"9e8c354e-5e71-4e05-8edd-4fd4831b01f8","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"79e9d98b-5e18-4605-87d8-612283723b7f","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"6f471c54-6a5a-4227-8858-fcc4f3610e74","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"b2711b3f-61a9-43ff-8f56-1a261b2af9ca","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"fae5c975-96c7-46e8-8b28-3842dbfe188b","code":"READINESS_MISCONFIGURED","ok":false,"revision":17,"epoch":17}
+{"event":"demo_probe","correlationId":"2be79c84-5184-4eee-83d5-37d3e8085195","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"8cde02cb-b7da-4f62-9a73-713e97e4ab90","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"7f6e4d89-590b-4eea-85b3-d497312022c7","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"98f3dc87-ea82-4beb-8f10-636220c109da","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"a1bfb83e-128f-47ed-95e8-5bb23d3fb39e","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"fdd380f2-631a-4263-971f-d128f8a31e63","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"5646e91d-cf21-4bc1-856c-5c27d47436b4","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"927d957c-d0dd-4fee-a396-6c41c879437d","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"event":"demo_probe","correlationId":"bfce6cf7-7b54-4305-acf6-6e4a806db207","code":"READINESS_MISCONFIGURED","ok":false,"revision":19,"epoch":19}
+{"timelineRender":{"changes":[{"trial":1,"summary":"Bounded incident diagnosis started","observedAt":1798004923533,"occurredAt":"2026-12-23T05:48:43.478Z","elapsedMs":55},{"trial":1,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004923533,"occurredAt":"2026-12-23T05:48:43.500Z","elapsedMs":33},{"trial":2,"summary":"Bounded incident diagnosis started","observedAt":1798004929521,"occurredAt":"2026-12-23T05:48:49.475Z","elapsedMs":46},{"trial":2,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004929521,"occurredAt":"2026-12-23T05:48:49.489Z","elapsedMs":32},{"trial":3,"summary":"Bounded incident diagnosis started","observedAt":1798004935417,"occurredAt":"2026-12-23T05:48:55.378Z","elapsedMs":39},{"trial":3,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004935417,"occurredAt":"2026-12-23T05:48:55.391Z","elapsedMs":26},{"trial":4,"summary":"Bounded incident diagnosis started","observedAt":1798004941454,"occurredAt":"2026-12-23T05:49:01.396Z","elapsedMs":58},{"trial":4,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004941454,"occurredAt":"2026-12-23T05:49:01.410Z","elapsedMs":44},{"trial":5,"summary":"Bounded incident diagnosis started","observedAt":1798004947517,"occurredAt":"2026-12-23T05:49:07.478Z","elapsedMs":39},{"trial":5,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004947518,"occurredAt":"2026-12-23T05:49:07.492Z","elapsedMs":26},{"trial":6,"summary":"Bounded incident diagnosis started","observedAt":1798004953538,"occurredAt":"2026-12-23T05:49:13.500Z","elapsedMs":38},{"trial":6,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004953538,"occurredAt":"2026-12-23T05:49:13.513Z","elapsedMs":25},{"trial":7,"summary":"Bounded incident diagnosis started","observedAt":1798004959736,"occurredAt":"2026-12-23T05:49:19.691Z","elapsedMs":45},{"trial":7,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004959736,"occurredAt":"2026-12-23T05:49:19.702Z","elapsedMs":34},{"trial":8,"summary":"Bounded incident diagnosis started","observedAt":1798004965923,"occurredAt":"2026-12-23T05:49:25.874Z","elapsedMs":49},{"trial":8,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004965923,"occurredAt":"2026-12-23T05:49:25.888Z","elapsedMs":35},{"trial":9,"summary":"Bounded incident diagnosis started","observedAt":1798004971841,"occurredAt":"2026-12-23T05:49:31.795Z","elapsedMs":46},{"trial":9,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004971841,"occurredAt":"2026-12-23T05:49:31.808Z","elapsedMs":33},{"trial":10,"summary":"Bounded incident diagnosis started","observedAt":1798004977518,"occurredAt":"2026-12-23T05:49:37.473Z","elapsedMs":45},{"trial":10,"summary":"Validated diagnosis and immutable candidate recorded","observedAt":1798004977518,"occurredAt":"2026-12-23T05:49:37.486Z","elapsedMs":32}],"p95Ms":55,"targetMet":true}}
+{"baselineMiB":6701,"peakMiB":7463,"afterCleanupMiB":6243,"samples":[{"time":"2026-12-23T05:48:18.525Z","usedMiB":6701},{"time":"2026-12-23T05:48:19.532Z","usedMiB":6695},{"time":"2026-12-23T05:48:20.536Z","usedMiB":6726},{"time":"2026-12-23T05:48:21.546Z","usedMiB":6803},{"time":"2026-12-23T05:48:22.547Z","usedMiB":6865},{"time":"2026-12-23T05:48:23.551Z","usedMiB":6878},{"time":"2026-12-23T05:48:24.554Z","usedMiB":6921},{"time":"2026-12-23T05:48:25.568Z","usedMiB":6959},{"time":"2026-12-23T05:48:26.579Z","usedMiB":6993},{"time":"2026-12-23T05:48:31.701Z","usedMiB":6956},{"time":"2026-12-23T05:48:32.709Z","usedMiB":7070},{"time":"2026-12-23T05:48:33.713Z","usedMiB":7196},{"time":"2026-12-23T05:48:37.707Z","usedMiB":7209},{"time":"2026-12-23T05:48:38.708Z","usedMiB":7151},{"time":"2026-12-23T05:48:39.721Z","usedMiB":7080},{"time":"2026-12-23T05:48:40.736Z","usedMiB":6976},{"time":"2026-12-23T05:48:41.739Z","usedMiB":6971},{"time":"2026-12-23T05:48:42.753Z","usedMiB":6962},{"time":"2026-12-23T05:48:43.753Z","usedMiB":7004},{"time":"2026-12-23T05:48:44.762Z","usedMiB":7035},{"time":"2026-12-23T05:48:45.771Z","usedMiB":7045},{"time":"2026-12-23T05:48:46.782Z","usedMiB":7090},{"time":"2026-12-23T05:48:47.794Z","usedMiB":7088},{"time":"2026-12-23T05:48:48.806Z","usedMiB":6988},{"time":"2026-12-23T05:48:49.815Z","usedMiB":6993},{"time":"2026-12-23T05:48:50.824Z","usedMiB":7015},{"time":"2026-12-23T05:48:51.826Z","usedMiB":7043},{"time":"2026-12-23T05:48:52.829Z","usedMiB":7046},{"time":"2026-12-23T05:48:53.833Z","usedMiB":7050},{"time":"2026-12-23T05:48:54.848Z","usedMiB":7061},{"time":"2026-12-23T05:48:55.851Z","usedMiB":7038},{"time":"2026-12-23T05:48:56.862Z","usedMiB":7049},{"time":"2026-12-23T05:48:57.867Z","usedMiB":7049},{"time":"2026-12-23T05:48:58.869Z","usedMiB":7009},{"time":"2026-12-23T05:48:59.871Z","usedMiB":7009},{"time":"2026-12-23T05:49:00.877Z","usedMiB":7036},{"time":"2026-12-23T05:49:01.876Z","usedMiB":7057},{"time":"2026-12-23T05:49:02.891Z","usedMiB":7093},{"time":"2026-12-23T05:49:03.899Z","usedMiB":7102},{"time":"2026-12-23T05:49:04.900Z","usedMiB":7108},{"time":"2026-12-23T05:49:05.901Z","usedMiB":7122},{"time":"2026-12-23T05:49:06.902Z","usedMiB":7068},{"time":"2026-12-23T05:49:07.910Z","usedMiB":7036},{"time":"2026-12-23T05:49:08.924Z","usedMiB":6980},{"time":"2026-12-23T05:49:09.930Z","usedMiB":6968},{"time":"2026-12-23T05:49:10.941Z","usedMiB":6997},{"time":"2026-12-23T05:49:11.956Z","usedMiB":6996},{"time":"2026-12-23T05:49:12.961Z","usedMiB":7001},{"time":"2026-12-23T05:49:13.961Z","usedMiB":7112},{"time":"2026-12-23T05:49:14.976Z","usedMiB":7155},{"time":"2026-12-23T05:49:15.987Z","usedMiB":7101},{"time":"2026-12-23T05:49:16.999Z","usedMiB":7214},{"time":"2026-12-23T05:49:18.012Z","usedMiB":7142},{"time":"2026-12-23T05:49:19.013Z","usedMiB":7026},{"time":"2026-12-23T05:49:20.012Z","usedMiB":7015},{"time":"2026-12-23T05:49:21.014Z","usedMiB":7004},{"time":"2026-12-23T05:49:22.028Z","usedMiB":7019},{"time":"2026-12-23T05:49:23.041Z","usedMiB":7109},{"time":"2026-12-23T05:49:24.044Z","usedMiB":7270},{"time":"2026-12-23T05:49:25.058Z","usedMiB":7421},{"time":"2026-12-23T05:49:26.057Z","usedMiB":7463},{"time":"2026-12-23T05:49:27.069Z","usedMiB":7415},{"time":"2026-12-23T05:49:28.082Z","usedMiB":7066},{"time":"2026-12-23T05:49:29.095Z","usedMiB":6986},{"time":"2026-12-23T05:49:30.106Z","usedMiB":6997},{"time":"2026-12-23T05:49:31.121Z","usedMiB":7025},{"time":"2026-12-23T05:49:32.120Z","usedMiB":7029},{"time":"2026-12-23T05:49:33.133Z","usedMiB":6888},{"time":"2026-12-23T05:49:34.135Z","usedMiB":6772},{"time":"2026-12-23T05:49:35.145Z","usedMiB":6754},{"time":"2026-12-23T05:49:36.155Z","usedMiB":6699},{"time":"2026-12-23T05:49:37.157Z","usedMiB":6662},{"time":"2026-12-23T05:49:38.157Z","usedMiB":6766},{"time":"2026-12-23T05:49:39.176Z","usedMiB":6899},{"time":"2026-12-23T05:49:40.194Z","usedMiB":7065},{"time":"2026-12-23T05:49:41.201Z","usedMiB":6842},{"time":"2026-12-23T05:49:42.216Z","usedMiB":6811},{"time":"2026-12-23T05:49:42.828Z","usedMiB":6243}]}
+{"launcherRecheckExit":0}
+API listening on http://127.0.0.1:43901
+Demo listening on http://127.0.0.1:43902
+SCN-01: detected once, correlated evidence verified, reset and reconnect verified.
+SCN-02: detected once, correlated evidence verified, reset and reconnect verified.
+{"transientTrial":1,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":2,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":3,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":4,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":5,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":6,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":7,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":8,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":9,"qualifyingProbes":1,"newIncidents":0}
+{"transientTrial":10,"qualifyingProbes":1,"newIncidents":0}
+Fixture gateway: two-attempt failover and explicit exhaustion verified, with fixture-only usage.
+SQLite reopen: two closed fixture incidents and fixture audit provenance verified.
+Temporary services stopped and smoke database removed.

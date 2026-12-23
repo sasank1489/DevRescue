@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Phase 9 covers release remediation and local runnable release verification. Preserve the loopback process model and existing recovery guards. Prepare image inputs from trusted sources, build offline, and validate with the inspected image ID. Begin each later phase only after explicit developer approval. The developer controls commits, pushes, workflow dispatches and publication. Review the working tree and preserve existing edits. Consult the [Phase 8 matrix](docs/phase-08-testing-review.md) and the [Phase 9 report](docs/phase-09-release-deployment.md) for verification and open release gates.
+Phase 10 covers final evidence, release preparation and publication review. Preserve the loopback process model and recovery guards. Prepare image inputs from trusted sources, build offline, and validate with the inspected image ID. Obtain developer approval before committing or pushing the final change set. Verify the full manually dispatched CI at the resulting commit and obtain separate approval before tagging or publishing. Competition submission requires separate authorization. Review the working tree and preserve existing edits. Consult the [Phase 9 release guide](docs/phase-09-release-deployment.md) and [final checklist](docs/final-submission-checklist.md).
 
 ## Project and boundaries
 
@@ -16,6 +16,8 @@ Phase 9 covers release remediation and local runnable release verification. Pres
 ## Checks and evidence
 
 Run the checks relevant to the current slice. The [README](README.md) lists workspace commands. Use temporary databases and keyless synthetic data in tests. Trace outcomes to existing requirement and acceptance IDs. Browser tests, sandbox checks and Trivy remain release gates. Do not report CI success from local results.
+
+Run `npm run security:credentials`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run db:verify` and `npm test` serially. Keep unreviewed materials under ignored `codex-evidence/local/`. Review screenshots visually and retain failed checks alongside their corrections. Label source, revision and scope for every preserved artifact.
 
 Use developer-approved models and tool permissions. Prefer the lowest suitable available effort for routine work and reconsider it for architecture, security or persistent failures. Attribute developer-selected settings to the developer. Record runtime settings only when independently observed, and use `Not recorded` for missing metadata. Keep product AI routing separate from Codex settings. Capture real commands, failures and results following the [evidence guide](codex-evidence/README.md). Never fabricate execution, test counts, transcripts, screenshots or usage.
 

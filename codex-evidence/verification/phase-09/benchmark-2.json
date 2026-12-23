@@ -1,0 +1,131 @@
+{
+  "timestamp": "2026-12-23T06:01:31.836Z",
+  "node": "v24.19.0",
+  "cpu": "11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz",
+  "logicalCpus": 4,
+  "archivedIncidents": 40,
+  "warmup": 3,
+  "samples": 16,
+  "startupMs": {
+    "api": 1377,
+    "demo": 1316,
+    "web": 1592
+  },
+  "monitorIntervalMs": 2000,
+  "detectAfterReceiptMs": 4219,
+  "timingsMs": {
+    "live": {
+      "n": 16,
+      "mean": 2.33,
+      "median": 2.23,
+      "p95": 3.01,
+      "min": 1.74,
+      "max": 3.01
+    },
+    "ready": {
+      "n": 16,
+      "mean": 2.49,
+      "median": 2.45,
+      "p95": 3.34,
+      "min": 1.8,
+      "max": 3.34
+    },
+    "monitor": {
+      "n": 16,
+      "mean": 2.93,
+      "median": 2.74,
+      "p95": 3.83,
+      "min": 1.94,
+      "max": 3.83
+    },
+    "incidents": {
+      "n": 16,
+      "mean": 3.89,
+      "median": 3.63,
+      "p95": 5.63,
+      "min": 2.73,
+      "max": 5.63
+    },
+    "detail": {
+      "n": 16,
+      "mean": 3.34,
+      "median": 3.21,
+      "p95": 6,
+      "min": 2.12,
+      "max": 6
+    },
+    "evidence": {
+      "n": 16,
+      "mean": 3.57,
+      "median": 3.23,
+      "p95": 8.86,
+      "min": 2.34,
+      "max": 8.86
+    },
+    "timeline": {
+      "n": 16,
+      "mean": 3.75,
+      "median": 3.01,
+      "p95": 8.72,
+      "min": 2.26,
+      "max": 8.72
+    },
+    "providers": {
+      "n": 16,
+      "mean": 3.03,
+      "median": 2.81,
+      "p95": 4.67,
+      "min": 1.97,
+      "max": 4.67
+    },
+    "fixtureCache": {
+      "n": 16,
+      "mean": 8.94,
+      "median": 8.4,
+      "p95": 11.75,
+      "min": 6.87,
+      "max": 11.75
+    },
+    "html": {
+      "n": 16,
+      "mean": 20.03,
+      "median": 20.88,
+      "p95": 31.96,
+      "min": 7.75,
+      "max": 31.96
+    }
+  },
+  "idleWorkingSetMiB": {
+    "api": 96,
+    "demo": 74,
+    "web": 92
+  },
+  "finalWorkingSetMiB": {
+    "api": 103,
+    "demo": 65,
+    "web": 111
+  },
+  "assets": {
+    "htmlBytes": 23364,
+    "javascriptBytes": 1087202,
+    "initialScriptCount": 8
+  },
+  "queryPlans": {
+    "incidents": [
+      "SEARCH incidents USING INDEX incidents_page ((opened_at,id)<(?,?))"
+    ],
+    "evidence": [
+      "SEARCH evidence USING INDEX evidence_incident_page (incident_id=? AND (observed_at,id)>(?,?))"
+    ],
+    "timeline": [
+      "SEARCH audit_events USING INDEX audit_incident_page (incident_id=? AND seq>?)"
+    ],
+    "providerUsage": [
+      "SCAN provider_usage",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ]
+  },
+  "initialHostUsedMiB": 6283,
+  "sampledPeakHostUsedMiB": 6461,
+  "hostSampleCount": 10
+}

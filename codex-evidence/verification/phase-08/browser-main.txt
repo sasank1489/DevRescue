@@ -1,0 +1,23 @@
+
+> devrescue@0.1.0 test:browser
+> playwright test --grep-invert restored configuration
+
+[WebServer] (node:10880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:8420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+API listening on http://127.0.0.1:43921
+(node:22340) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Demo listening on http://127.0.0.1:43922
+  ok 1 tests\browser\dashboard.spec.ts:156:1 › authenticates against the actual API, reconnects and renders a responsive overview (5.0s)
+  ok 2 tests\browser\dashboard.spec.ts:253:1 › shows actual fixture diagnosis and drives guarded Docker recovery when configured (18.7s)
+  ok 3 tests\browser\dashboard.spec.ts:290:1 › blocks the ineffective Docker candidate (17.2s)
+  ok 4 tests\browser\dashboard.spec.ts:304:1 › recovers the readiness misconfiguration after Docker validation (14.4s)
+
+  4 passed (1.2m)

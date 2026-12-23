@@ -1,0 +1,79 @@
+{
+  "counts": [
+    {
+      "scenario": "SCN-01",
+      "total": 10,
+      "passed": 10,
+      "recovered": 10,
+      "detectionMin": 5496.0,
+      "detectionMax": 5983.0,
+      "validationMax": 14679.0,
+      "approvalsRejected": 0
+    },
+    {
+      "scenario": "SCN-02",
+      "total": 10,
+      "passed": 10,
+      "recovered": 10,
+      "detectionMin": 5412.0,
+      "detectionMax": 5917.0,
+      "validationMax": 5744.0,
+      "approvalsRejected": 0
+    },
+    {
+      "scenario": "SCN-03",
+      "total": 5,
+      "passed": 0,
+      "recovered": 0,
+      "detectionMin": 4790.0,
+      "detectionMax": 5958.0,
+      "validationMax": 5552.0,
+      "approvalsRejected": 5
+    }
+  ],
+  "positiveP95": 5917,
+  "positiveMax": 5983,
+  "liveMax": 6531.0,
+  "validationsClean": 25,
+  "rollback": [
+    {
+      "scenario": "SCN-01",
+      "detectionMs": 5983,
+      "durableDetectionMs": 5893,
+      "validationMs": 5833,
+      "liveOnlyFailure": true,
+      "validation": "passed",
+      "report": {
+        "jobId": "2fd23cfc-f120-425a-9477-e7380d61db74",
+        "manifestDigest": "29b9857c4328bc50f907e69e8a9aff32404881f65c92f0ba3edb416f58bcd478",
+        "baseline": {
+          "code": "REQUEST_TIMEOUT",
+          "elapsedMs": 101
+        },
+        "candidate": {
+          "code": "OK",
+          "elapsedMs": 401
+        },
+        "regression": {
+          "code": "OK",
+          "elapsedMs": 0
+        }
+      },
+      "exitCode": 0,
+      "limits": {
+        "memoryBytes": 536870912,
+        "nanoCpus": 1000000000,
+        "pids": 64
+      },
+      "cleanup": "clean",
+      "live": {
+        "state": "ROLLBACK_COMPLETE",
+        "appliedRevision": 2,
+        "restoredRevision": 3,
+        "configuration": "restored",
+        "health": "unhealthy",
+        "elapsedFromApprovalMs": 40105
+      }
+    }
+  ]
+}

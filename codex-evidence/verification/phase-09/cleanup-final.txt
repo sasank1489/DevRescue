@@ -1,0 +1,8 @@
+No application-labeled validation containers after the rehearsal.
+Untagged: devrescue-validation:phase-09
+Deleted: sha256:f17517e8fef17a71e1ffbffa5c5d93584f9f53d6ff977b5ad83e236eb332aa5d
+Untagged: devrescue-validation:phase-09-final
+Deleted: sha256:a9ecf354efa054b8fa2f174c98be885276da24799fe712075fdb4eefc2f1ad65
+No listeners on release, browser, benchmark, smoke or sandbox test ports.
+No temporary release or harness databases or source copies remain.
+{"hostUsedMiBAfterCleanup":6628}

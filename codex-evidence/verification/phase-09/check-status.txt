@@ -1,0 +1,25 @@
+typecheck exit=0 freeBeforeMiB=993
+lint exit=1 freeBeforeMiB=1504
+format exit=0 freeBeforeMiB=1409
+sqlite exit=0 freeBeforeMiB=1339
+test exit=0 freeBeforeMiB=1321
+coverage exit=0 freeBeforeMiB=1294
+credentials exit=0 freeBeforeMiB=1253
+audit-full exit=0 freeBeforeMiB=1208
+audit-production exit=0 freeBeforeMiB=1131
+lint-final exit=0 freeBeforeMiB=983 elapsedMs=8072
+format-final exit=0 freeBeforeMiB=967 elapsedMs=5898
+git-check exit=0 freeBeforeMiB=992 elapsedMs=477
+clean-install exit=0 freeBeforeMiB=991 elapsedMs=124804
+release-init exit=0 freeBeforeMiB=898 elapsedMs=5326
+release-init-existing exit=0 freeBeforeMiB=812 elapsedMs=4952
+clean-build exit=0 freeBeforeMiB=819 elapsedMs=76535
+release-launcher-check exit=1 freeBeforeMiB=970 elapsedMs=10425
+browser-standard exit=0 freeBeforeMiB=888 elapsedMs=85749
+browser-rollback exit=0 freeBeforeMiB=1335 elapsedMs=75002
+process-transients exit=0 freeBeforeMiB=1318 elapsedMs=152073
+sandbox-edge exit=0 freeBeforeMiB=1113 elapsedMs=42419
+docker-release-sample exit=0 freeBeforeMiB=1189 elapsedMs=480226
+benchmark-1 exit=0 freeBeforeMiB=1728 elapsedMs=106005
+benchmark-2 exit=0 freeBeforeMiB=1668 elapsedMs=12288
+benchmark-3 exit=0 freeBeforeMiB=1750 elapsedMs=12962

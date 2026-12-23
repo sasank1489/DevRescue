@@ -2,7 +2,7 @@ import { fork, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { freemem, tmpdir, totalmem } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -10,17 +10,27 @@ const token = "synthetic-browser-operator-only";
 const demoToken = "synthetic-browser-demo-token-only";
 const docker = Boolean(process.env.DEVRESCUE_SANDBOX_IMAGE_ID);
 const rollback = process.env.DEVRESCUE_BROWSER_ROLLBACK === "true";
+const phase = process.env.DEVRESCUE_BROWSER_PHASE;
 const screenshots =
-  process.env.DEVRESCUE_BROWSER_PHASE === "07"
-    ? "codex-evidence/local/phase-07"
-    : "codex-evidence/local/phase-06";
+  "codex-evidence/local/phase-" + (phase === "07" || phase === "08" ? phase : "06");
 const children: ChildProcess[] = [];
 let directory: string | undefined;
+let hostSampler: ReturnType<typeof setInterval> | undefined;
+const hostSamples: { at: string; usedMiB: number }[] = [];
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "devrescue-dashboard-"));
   await mkdir(screenshots, { recursive: true });
+  if (phase === "08") {
+    const sample = () =>
+      hostSamples.push({
+        at: new Date().toISOString(),
+        usedMiB: Math.round((totalmem() - freemem()) / 2 ** 20),
+      });
+    sample();
+    hostSampler = setInterval(sample, 1000);
+  }
   const env = {
     ...process.env,
     NODE_ENV: "test",
@@ -75,7 +85,14 @@ test.afterAll(async () => {
     );
     expect(stopped.filter((item) => item.status === "rejected")).toEqual([]);
   } finally {
+    clearInterval(hostSampler);
     if (directory) await rm(directory, { recursive: true, force: true });
+    if (hostSamples.length) {
+      await writeFile(
+        join(screenshots, rollback ? "host-rollback.json" : "host-browser.json"),
+        JSON.stringify(hostSamples, null, 2),
+      );
+    }
   }
 });
 
@@ -167,7 +184,7 @@ test("authenticates against the actual API, reconnects and renders a responsive 
   await page.getByRole("dialog").getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible();
   await expect(page.getByText(/Latest request/)).toBeVisible({ timeout: 25_000 });
-  if (process.env.DEVRESCUE_BROWSER_PHASE === "07") {
+  if (phase === "07" || phase === "08") {
     const diagnostics = await context.newCDPSession(page);
     try {
       await diagnostics.send("Performance.enable");
@@ -191,6 +208,16 @@ test("authenticates against the actual API, reconnects and renders a responsive 
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible();
   await refreshed;
   await expect(page.getByRole("heading", { name: "Operations overview" })).toBeVisible();
+
+  for (const [label, title] of [
+    ["Incidents", "Incidents"],
+    ["Sandbox", "Sandbox"],
+    ["Audit History", "Audit history"],
+    ["Settings", "Settings"],
+  ]) {
+    await page.getByRole("link", { name: label, exact: true }).click();
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  }
 
   await page.getByRole("link", { name: "AI Gateway", exact: true }).click();
   await page.getByLabel("Routing scenario").selectOption("failover");
@@ -219,6 +246,17 @@ test("authenticates against the actual API, reconnects and renders a responsive 
     await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]),
   ).toEqual([0, 0, ""]);
   expect(cspErrors).toEqual([]);
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await page.getByRole("button", { name: "Disconnect operator", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Connect operator", exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByText("Live updates", { exact: true })).toHaveCount(0);
+  await page.route("http://127.0.0.1:43921/api/v1/meta", (route) => route.abort());
+  await signIn(page);
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+    "The local API could not be reached",
+  );
 });
 
 test("shows actual fixture diagnosis and drives guarded Docker recovery when configured", async ({

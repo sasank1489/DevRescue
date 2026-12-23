@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Phase 7 covers defensive security review and bounded performance verification. Use the existing API and workflow guards and preserve the local-only operating model. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md).
+Phase 8 covers defensive testing, integration verification and technical review. Use the existing API and workflow guards and preserve the local-only operating model. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md). Consult the [Phase 8 report](docs/phase-08-testing-review.md) for the verification matrix and open release gates.
 
 ## Project and boundaries
 

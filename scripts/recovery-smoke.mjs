@@ -118,6 +118,14 @@ async function call(path, method, body, expected, key) {
 }
 const get = (path) => call(path, "GET", null, 200);
 const post = (path, body, status = 202, key) => call(path, "POST", body, status, key);
+async function runtime() {
+  const response = await fetch(base + "/internal/v1/runtime", {
+    headers: { Authorization: "Bearer " + demo },
+    signal: AbortSignal.timeout(6000),
+  });
+  assert.equal(response.status, 200);
+  return response.json();
+}
 async function wait(label, read, ms = 15_000) {
   const stop = performance.now() + ms;
   do {
@@ -129,6 +137,7 @@ async function wait(label, read, ms = 15_000) {
 }
 async function scenario(scenarioId, rollback = false) {
   const before = await get("/demo");
+  const startedAt = performance.now();
   const activated = await post(
     "/demo/activate",
     { scenario: scenarioId, epoch: before.epoch },
@@ -140,6 +149,28 @@ async function scenario(scenarioId, rollback = false) {
     ),
   );
   const path = "/incidents/" + detected.id;
+  const detectionMs = Math.round(performance.now() - startedAt);
+  const activatedRuntime = await runtime();
+  assert.equal(activatedRuntime.configRevision, activated.configRevision);
+  const faultCode = scenarioId === "SCN-02" ? "READINESS_MISCONFIGURED" : "REQUEST_TIMEOUT";
+  await wait("correlated incident probes and logs", async () => {
+    const { items } = await get(path + "/evidence?limit=100");
+    const probes = items.filter(
+      (sample) => sample.kind === "probe" && sample.revision === activated.configRevision,
+    );
+    const qualifying = probes.filter((probe) =>
+      probe.payload.legs.some((leg) => leg.code === faultCode),
+    );
+    return (
+      qualifying.length >= 3 &&
+      items.some(
+        (sample) =>
+          sample.kind === "log" &&
+          sample.revision === activated.configRevision &&
+          qualifying.some((probe) => probe.correlationId === sample.correlationId),
+      )
+    );
+  });
   const view = async () => (await get(path)).incident;
   const inState = (...states) =>
     wait(
@@ -168,8 +199,9 @@ async function scenario(scenarioId, rollback = false) {
     console.log(
       scenarioId + ": fixture diagnosis and bound proposal verified; Docker admission disabled.",
     );
-    return;
+    return path;
   }
+  const validationStart = performance.now();
   const admitted = await post(validate, { version: proposed.version });
   const early = {
     decision: "approve",
@@ -181,15 +213,13 @@ async function scenario(scenarioId, rollback = false) {
   const decisionPath = path + "/validations/" + admitted.operationId + "/decision";
   await post(decisionPath, early, 409);
   const checked = await inState("AWAITING_APPROVAL", "VALIDATION_FAILED");
+  const validationMs = Math.round(performance.now() - validationStart);
   const { validation } = checked;
   const validationSummary = JSON.stringify(validation.outcomes);
   assert.equal(validation.cleanup, "clean", validationSummary);
   assert.equal(validation.outcomes.engine, "docker", validationSummary);
   assert.equal(validation.outcomes.exitCode, 0, validationSummary);
-  assert.equal(
-    validation.outcomes.report.baseline.code,
-    scenarioId === "SCN-02" ? "READINESS_MISCONFIGURED" : "REQUEST_TIMEOUT",
-  );
+  assert.equal(validation.outcomes.report.baseline.code, faultCode);
   assert.deepEqual(validation.outcomes.limits, {
     memoryBytes: 536870912,
     nanoCpus: 1000000000,
@@ -207,15 +237,19 @@ async function scenario(scenarioId, rollback = false) {
     assert.equal(validation.outcomes.reason, "candidate_failed");
     await post(decisionPath, approval, 409);
     assert.equal((await view()).recovery, null);
-    assert.equal((await get("/demo")).configRevision, activated.configRevision);
+    assert.deepEqual(await runtime(), activatedRuntime);
     live = { approvalRejected: true, unchangedRevision: activated.configRevision };
   } else {
     assert.equal(checked.state, "AWAITING_APPROVAL");
     assert.equal(validation.outcomes.report.candidate.code, "OK");
     assert.equal(validation.outcomes.report.regression.code, "OK");
     const key = randomUUID();
-    const accepted = await post(decisionPath, approval, 202, key);
-    assert.deepEqual(await post(decisionPath, approval, 202, key), accepted);
+    const approvalStart = performance.now();
+    const [accepted, replay] = await Promise.all([
+      post(decisionPath, approval, 202, key),
+      post(decisionPath, approval, 202, key),
+    ]);
+    assert.deepEqual(replay, accepted);
     const final = await inState(
       rollback ? "ROLLBACK_COMPLETE" : "RECOVERED",
       "RECONCILIATION_REQUIRED",
@@ -232,6 +266,9 @@ async function scenario(scenarioId, rollback = false) {
       assert.equal(final.recovery.rollback.restoredRevision, activated.configRevision + 2);
       assert.equal(final.recovery.rollback.configOutcome, "restored");
       assert.equal(final.recovery.rollback.healthOutcome, "unhealthy");
+      const restored = await runtime();
+      assert.equal(restored.configRevision, activated.configRevision + 2);
+      assert.deepEqual(restored.config, activatedRuntime.config);
       assert(
         evidence.some(
           (sample) =>
@@ -245,6 +282,7 @@ async function scenario(scenarioId, rollback = false) {
         restoredRevision: final.recovery.rollback.restoredRevision,
         configuration: final.recovery.rollback.configOutcome,
         health: final.recovery.rollback.healthOutcome,
+        elapsedFromApprovalMs: Math.round(performance.now() - approvalStart),
       };
     } else {
       assert.equal(final.recovery.result.streak, 3);
@@ -253,6 +291,7 @@ async function scenario(scenarioId, rollback = false) {
         state: final.state,
         appliedRevision: final.recovery.appliedRevision,
         healthySamples: final.recovery.result.streak,
+        elapsedFromApprovalMs: Math.round(performance.now() - approvalStart),
       };
     }
   }
@@ -260,6 +299,8 @@ async function scenario(scenarioId, rollback = false) {
   console.log(
     JSON.stringify({
       scenario: scenarioId,
+      detectionMs,
+      validationMs,
       liveOnlyFailure: rollback,
       validation: validation.status,
       report: validation.outcomes.report,
@@ -269,6 +310,7 @@ async function scenario(scenarioId, rollback = false) {
       live,
     }),
   );
+  return path;
 }
 function audit(file, types) {
   const reopened = new DatabaseSync(file, { readOnly: true });
@@ -291,18 +333,43 @@ try {
   await start(file);
   const notices = [];
   stream.on("incident.changed", (event) => notices.push(event));
-  for (const id of ["SCN-01", "SCN-02", "SCN-03"]) await scenario(id);
+  const incidentPaths = [];
+  for (const id of ["SCN-01", "SCN-02", "SCN-03"]) incidentPaths.push(await scenario(id));
   assert(notices.some((event) => event.kind === "proposal.created" && event.state === "PROPOSED"));
   if (docker)
     assert(
       notices.some((event) => event.kind === "recovery.verified" && event.state === "RECOVERED"),
     );
+  const timelinePath = incidentPaths[0] + "/timeline";
+  const timeline = await get(timelinePath);
+  assert(timeline.items.length > 0);
+  const evidencePath = incidentPaths[0] + "/evidence?limit=100";
+  const evidence = await get(evidencePath);
+  assert(evidence.items.length >= 3);
+  const resetRuntime = await runtime();
+  const fixtureCheck = { epoch: resetRuntime.epoch, script: ["success", "success"] };
+  const initial = await post("/ai/fixture-check", fixtureCheck, 200);
+  assert.equal(initial.source.cached, false);
   await stop();
   audit(
     file,
     docker
       ? ["proposal.created", "validation.failed", "decision.approved", "recovery.verified"]
       : ["proposal.created", "incident.closed_by_reset"],
+  );
+  await start(file);
+  assert.deepEqual(await runtime(), resetRuntime);
+  const reopenedTimeline = await get(timelinePath);
+  assert.deepEqual(reopenedTimeline.items, timeline.items);
+  assert.equal(reopenedTimeline.nextAfterSeq, timeline.nextAfterSeq);
+  assert(reopenedTimeline.snapshotSeq >= timeline.snapshotSeq);
+  assert.deepEqual(await get(evidencePath), evidence);
+  const cached = await post("/ai/fixture-check", fixtureCheck, 200);
+  assert.deepEqual(cached.source, { ...initial.source, cached: true });
+  assert.equal(cached.attempts, 0);
+  await stop();
+  console.log(
+    "API and demo restart preserved runtime revision, incident evidence, timeline and fixture cache.",
   );
   if (docker) {
     const rollback = join(directory, "rollback.sqlite");

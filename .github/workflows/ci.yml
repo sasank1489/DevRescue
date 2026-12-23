@@ -33,6 +33,14 @@ jobs:
       - run: npm run build
       - run: node scripts/smoke.mjs
       - run: node scripts/recovery-smoke.mjs
+      - name: Install Chromium for the manual keyless browser check
+        if: github.event_name == 'workflow_dispatch'
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify dashboard authentication, reconnect, and keyless diagnosis
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DEVRESCUE_BROWSER_CHANNEL: chromium
+        run: npm run test:browser -- --grep 'authenticates against|shows actual fixture diagnosis'
   validation-image-audit:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -45,11 +53,40 @@ jobs:
       - run: npx --yes npm@11.17.0 ci --ignore-scripts
       - run: npm run build:contracts && npm run build -w @devrescue/demo
       - run: docker build --network none -f docker/validation.Dockerfile -t devrescue-validation:ci .
-      - name: Scan the validation image with pinned Trivy
+      - name: Verify the pinned Trivy download
         run: |
           curl --fail --silent --show-error --location --max-time 150 --retry 2 --output trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
           echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tar.gz' | sha256sum --check
           tar -xzf trivy.tar.gz trivy
           ./trivy --version
+      - name: Scan the validation image with pinned Trivy
+        run: |
+          docker image inspect --format '{{.Id}}' devrescue-validation:ci
           ./trivy image --scanners vuln --parallel 1 --timeout 5m --format json --output trivy-report.json devrescue-validation:ci
-          node -e 'const r = require("./trivy-report.json"); const vulnerabilities = r.Results.flatMap((result) => result.Vulnerabilities ?? []); const counts = vulnerabilities.reduce((out, item) => (out[item.Severity] = (out[item.Severity] ?? 0) + 1, out), {}); console.log(JSON.stringify(counts)); if (counts.CRITICAL) process.exitCode = 1;'
+      - name: Report findings and enforce the critical gate
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const report = require('./trivy-report.json');
+          if (!Array.isArray(report.Results) || !report.Results.length) {
+            throw new Error('Trivy did not report a scanned target');
+          }
+          const counts = {};
+          for (const result of report.Results) {
+            for (const item of result.Vulnerabilities ?? []) {
+              counts[item.Severity] = (counts[item.Severity] ?? 0) + 1;
+              if (item.Severity === 'CRITICAL' || item.Severity === 'HIGH') {
+                console.log(JSON.stringify({
+                  target: result.Target,
+                  id: item.VulnerabilityID,
+                  package: item.PkgName,
+                  installed: item.InstalledVersion,
+                  fixed: item.FixedVersion,
+                  severity: item.Severity,
+                  status: item.Status,
+                }));
+              }
+            }
+          }
+          console.log(JSON.stringify(counts));
+          if (counts.CRITICAL) process.exitCode = 1;
+          NODE

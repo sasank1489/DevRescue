@@ -18,6 +18,14 @@ import type { Provider } from "../src/ai/providers.js";
 
 let folder: string, db: Database, time: number;
 const options = { deadlineMs: 1000, attemptMs: 60, cacheMs: 1000 };
+const liveBudget = {
+  requestsPerMinute: 5,
+  requestsPerDay: 20,
+  inputTokensPerMinute: 6000,
+  inputTokensPerDay: 120_000,
+  outputTokensPerMinute: 2000,
+  outputTokensPerDay: 20_000,
+};
 const request = (revision = 0, mode: GatewayRequest["mode"] = "fixture"): GatewayRequest => ({
   mode,
   epoch: 1,
@@ -72,7 +80,7 @@ function liveEnv(provider: Provider, overrides: Record<string, unknown> = {}): N
         freeConfirmed: true,
         verifiedAt: new Date(time - 10000).toISOString(),
         expiresAt: new Date(time + 3600000).toISOString(),
-        budget: { ...fixtureBudget, requestsPerMinute: 5, requestsPerDay: 20 },
+        budget: liveBudget,
         ...overrides,
       },
     ]),
@@ -108,12 +116,16 @@ describe("gateway", () => {
   it.each(["timeout", "rate_limit", "transient", "invalid"] as const)(
     "fails over on %s",
     async (outcome) => {
-      expect(await build().run(request(), [outcome, "success"])).toMatchObject({
-        ok: true,
-        attempts: 2,
-        source: { mode: "fixture", provider: "fixture-b", cached: false },
-      });
-      expect(db.connection.prepare("SELECT count(*) AS n FROM provider_usage").get()?.n).toBe(2);
+      const gateway = build();
+      for (let revision = 0; revision < 5; revision++) {
+        time += 61_000;
+        expect(await gateway.run(request(revision), [outcome, "success"])).toMatchObject({
+          ok: true,
+          attempts: 2,
+          source: { mode: "fixture", provider: "fixture-b", cached: false },
+        });
+      }
+      expect(db.connection.prepare("SELECT count(*) AS n FROM provider_usage").get()?.n).toBe(10);
     },
   );
   it("never exceeds two attempts and persists explicit unavailable outcomes", async () => {
@@ -167,6 +179,44 @@ describe("gateway", () => {
       ok: true,
       source: { provider: "fixture-a" },
     });
+  });
+  it("reopens a failed half-open trial and skips subsequent requests during cooldown", async () => {
+    const gateway = build();
+    await gateway.run(request(0), ["transient", "success"]);
+    await gateway.run(request(1), ["transient", "success"]);
+    time += 30_001;
+    expect(await gateway.run(request(2), ["transient", "success"])).toMatchObject({
+      attempts: 2,
+      source: { provider: "fixture-b" },
+    });
+    expect(gateway.health()[0]).toMatchObject({ circuit: "open" });
+    expect(await build().run(request(3))).toMatchObject({
+      attempts: 1,
+      source: { provider: "fixture-b" },
+    });
+    time += 30_001;
+    expect(await build().run(request(4))).toMatchObject({ source: { provider: "fixture-a" } });
+  });
+  it("isolates fixture and live cache keys and revalidates on revision change", async () => {
+    const transport = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => sampleResponse("gemini"));
+    const routes = [...fixtureAdapters(), ...loadLiveAdapters(liveEnv("gemini"), transport)];
+    expect(await build(routes).run(request())).toMatchObject({ source: { mode: "fixture" } });
+    expect(await build(routes).run(request(0, "live"))).toMatchObject({
+      attempts: 1,
+      source: { mode: "live", cached: false },
+    });
+    expect(await build(routes).run(request(0, "live"))).toMatchObject({
+      attempts: 0,
+      source: { mode: "live", cached: true },
+    });
+    expect(await build(routes).run(request(1, "live"))).toMatchObject({ attempts: 1 });
+    expect(await build(routes).run(request())).toMatchObject({
+      attempts: 0,
+      source: { mode: "fixture", cached: true },
+    });
+    expect(transport).toHaveBeenCalledTimes(2);
   });
   it("reserves estimated token budgets before calling a route", async () => {
     const [base] = fixtureAdapters({ ...fixtureBudget, inputTokensPerMinute: 1 });
@@ -239,6 +289,21 @@ describe("gateway", () => {
       }
     },
   );
+  it("never calls Groq when the combined local input and output caps exceed the free limits", async () => {
+    const transport = vi.fn<typeof fetch>();
+    for (const budget of [
+      { ...liveBudget, inputTokensPerMinute: 6001 },
+      { ...liveBudget, inputTokensPerDay: 180_001 },
+    ]) {
+      const routes = loadLiveAdapters(liveEnv("groq", { budget }), transport);
+      expect(await build(routes).run(request(0, "live"))).toMatchObject({
+        ok: false,
+        attempts: 0,
+        reasons: ["ineligible"],
+      });
+    }
+    expect(transport).not.toHaveBeenCalled();
+  });
   it("fences invalid credentials durably and never returns an upstream error body", async () => {
     const transport = vi
       .fn<typeof fetch>()

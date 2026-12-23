@@ -13,7 +13,7 @@
     "packages/*"
   ],
   "scripts": {
-    "setup": "npm ci",
+    "setup": "npm ci --ignore-scripts",
     "build:contracts": "npm run build -w @devrescue/contracts",
     "build": "npm run build:contracts && npm run build -w @devrescue/demo && npm run build -w @devrescue/api && npm run build -w @devrescue/web",
     "typecheck": "npm run build:contracts && npm run typecheck --workspaces --if-present",
@@ -31,6 +31,7 @@
     "security:docker": "node scripts/sandbox-edge.mjs",
     "benchmark": "node scripts/benchmark.mjs",
     "test": "npm run build:contracts && vitest run",
+    "test:coverage": "npm run build:contracts && vitest run --coverage",
     "test:browser": "playwright test",
     "test:unit": "npm run build:contracts && vitest run tests/unit",
     "test:integration": "npm run build:contracts && vitest run apps tests/integration"
@@ -40,6 +41,7 @@
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/supertest": "7.2.1",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "prettier": "3.8.1",
     "rollup": "npm:@rollup/wasm-node@4.71.1",

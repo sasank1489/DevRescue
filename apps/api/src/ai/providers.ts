@@ -149,6 +149,13 @@ export function loadLiveAdapters(env: NodeJS.ProcessEnv, transport = fetch): Ada
         : setting.provider === "groq"
           ? { minute: 10, day: 100 }
           : null;
+    // Groq's public free-plan table uses combined token ceilings. Account-specific caps may be lower.
+    const { inputTokensPerMinute, outputTokensPerMinute, inputTokensPerDay, outputTokensPerDay } =
+      setting.budget;
+    const withinGroqTokenCeiling =
+      setting.provider !== "groq" ||
+      (inputTokensPerMinute + outputTokensPerMinute <= 8000 &&
+        inputTokensPerDay + outputTokensPerDay <= 200_000);
     const eligible = (now: number) =>
       Boolean(
         env.AI_LIVE_ENABLED === "true" &&
@@ -160,6 +167,7 @@ export function loadLiveAdapters(env: NodeJS.ProcessEnv, transport = fetch): Ada
         verifiedAt <= now &&
         now < expiresAt &&
         expiresAt <= verifiedAt + 7 * 86400000 &&
+        withinGroqTokenCeiling &&
         (!ceiling ||
           (setting.budget.requestsPerMinute <= ceiling.minute &&
             setting.budget.requestsPerDay <= ceiling.day)),

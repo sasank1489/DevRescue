@@ -9,7 +9,7 @@ import type { Database } from "../src/db/database.js";
 import { loadConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
 import { recordSample, ingestLog, latestProbe } from "../src/telemetry.js";
-import { runProbe } from "../src/monitoring.js";
+import { runProbe, startMonitor } from "../src/monitoring.js";
 import type { ProbeSample } from "@devrescue/contracts";
 
 let db: Database, folder: string, now: number;
@@ -70,6 +70,53 @@ afterEach(async () => {
 });
 
 describe("monitoring persistence", () => {
+  it("keeps one probe cycle in flight, persists before notification and stops scheduling", async () => {
+    const held = Promise.withResolvers<Response>();
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    const healthy = () => Response.json({ ok: true, epoch: 0, configRevision: 0, code: "OK" });
+    const transport = vi
+      .fn<typeof fetch>()
+      .mockImplementationOnce(() => held.promise)
+      .mockImplementation(async () => healthy());
+    const observed: unknown[] = [];
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    vi.stubGlobal("fetch", transport);
+    const stop = startMonitor(
+      config(),
+      db,
+      () => {},
+      (correlationId) => {
+        observed.push(
+          latestProbe(db)?.correlation_id === correlationId ? latestProbe(db)?.payload : null,
+        );
+        if (observed.length === 1) first.resolve();
+        if (observed.length === 2) second.resolve();
+      },
+    );
+    try {
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(transport).toHaveBeenCalledTimes(3);
+      expect(count("evidence")).toBe(0);
+      held.resolve(healthy());
+      await first.promise;
+      expect(observed[0]).toEqual(expect.stringContaining('"outcome":"healthy"'));
+      transport.mockRejectedValueOnce(new Error("local transport unavailable"));
+      await vi.advanceTimersToNextTimerAsync();
+      await second.promise;
+      expect(observed[1]).toEqual(expect.stringContaining('"outcome":"network"'));
+      expect(count("incidents")).toBe(0);
+      expect(transport).toHaveBeenCalledTimes(6);
+      await stop();
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(transport).toHaveBeenCalledTimes(6);
+    } finally {
+      held.resolve(healthy());
+      await stop();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
   it("needs three consecutive qualifying failures and never closes on healthy observations", () => {
     sample("healthy");
     sample();
@@ -147,6 +194,24 @@ describe("monitoring persistence", () => {
     expect(
       await runProbe(config(), snapshot, "ready", randomUUID(), AbortSignal.abort(), expired),
     ).toMatchObject({ outcome: "timeout" });
+    const unavailable = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json(
+          { ok: false, epoch: null, configRevision: null, code: "RUNTIME_UNAVAILABLE" },
+          { status: 503 },
+        ),
+      );
+    expect(
+      await runProbe(
+        config(),
+        snapshot,
+        "ready",
+        randomUUID(),
+        new AbortController().signal,
+        unavailable,
+      ),
+    ).toMatchObject({ outcome: "engine", code: "RUNTIME_UNAVAILABLE" });
     const mismatch = vi
       .fn<typeof fetch>()
       .mockResolvedValue(

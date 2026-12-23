@@ -19,7 +19,7 @@ export function activeIncident(db: Database) {
 export function latestProbe(db: Database) {
   return db.connection
     .prepare(
-      "SELECT * FROM evidence WHERE service_id=? AND kind='probe' ORDER BY observed_at DESC,id DESC LIMIT 1",
+      "SELECT * FROM evidence WHERE service_id=? AND kind='probe' ORDER BY observed_at DESC,rowid DESC LIMIT 1",
     )
     .get(DEMO_ID);
 }
@@ -98,11 +98,11 @@ export function recordSample(
   correlationId: string,
   maxGap: number,
   at = Date.now(),
-): Change[] {
+): Change[] | undefined {
   return db.transaction(() => {
     const current = db.snapshot();
     if (snapshot.epoch !== current.epoch || snapshot.configRevision !== current.configRevision)
-      return [];
+      return undefined;
     const events: Change[] = [];
     const prior = latestProbe(db);
     const priorSample = prior
@@ -161,7 +161,7 @@ export function recordSample(
       const correlations = opened
         ? db.connection
             .prepare(
-              "SELECT correlation_id FROM evidence WHERE service_id=? AND kind='probe' AND epoch=? AND revision=? ORDER BY observed_at DESC,id DESC LIMIT 3",
+              "SELECT correlation_id FROM evidence WHERE service_id=? AND kind='probe' AND epoch=? AND revision=? ORDER BY observed_at DESC,rowid DESC LIMIT 3",
             )
             .all(DEMO_ID, snapshot.epoch, snapshot.configRevision)
             .map((row) => String(row.correlation_id))

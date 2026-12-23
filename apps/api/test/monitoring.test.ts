@@ -10,6 +10,7 @@ import { loadConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
 import { recordSample, ingestLog, latestProbe } from "../src/telemetry.js";
 import { runProbe, startMonitor } from "../src/monitoring.js";
+import { DEMO_ID } from "@devrescue/contracts";
 import type { ProbeSample } from "@devrescue/contracts";
 
 let db: Database, folder: string, now: number;
@@ -88,7 +89,9 @@ describe("monitoring persistence", () => {
       () => {},
       (correlationId) => {
         observed.push(
-          latestProbe(db)?.correlation_id === correlationId ? latestProbe(db)?.payload : null,
+          db.connection
+            .prepare("SELECT payload FROM evidence WHERE kind='probe' AND correlation_id=?")
+            .get(correlationId)?.payload,
         );
         if (observed.length === 1) first.resolve();
         if (observed.length === 2) second.resolve();
@@ -116,6 +119,26 @@ describe("monitoring persistence", () => {
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }
+  });
+  it("uses committed insertion order when consecutive probes share a wall-clock timestamp", () => {
+    const first = randomUUID();
+    const second = randomUUID();
+    recordSample(db, db.snapshot(), fail(), first, 4800, now);
+    db.connection
+      .prepare("UPDATE evidence SET id=? WHERE correlation_id=?")
+      .run("ffffffff-ffff-4fff-bfff-ffffffffffff", first);
+    recordSample(db, db.snapshot(), fail(), second, 4800, now);
+    db.connection
+      .prepare("UPDATE evidence SET id=? WHERE correlation_id=?")
+      .run("00000000-0000-4000-8000-000000000001", second);
+    expect(latestProbe(db)?.correlation_id).toBe(second);
+    recordSample(db, db.snapshot(), fail(), randomUUID(), 4800, now);
+    expect(count("incidents")).toBe(1);
+    expect(
+      db.connection
+        .prepare("SELECT count(*) AS n FROM evidence WHERE incident_id IS NOT NULL")
+        .get()?.n,
+    ).toBe(3);
   });
   it("needs three consecutive qualifying failures and never closes on healthy observations", () => {
     sample("healthy");
@@ -155,9 +178,77 @@ describe("monitoring persistence", () => {
   it("drops observations if the runtime revision changes before commit", () => {
     const stale = db.snapshot();
     db.connection.prepare("UPDATE demo_service SET config_revision=1").run();
-    expect(recordSample(db, stale, { ...fail(), legs: [] }, randomUUID(), 4800, now)).toEqual([]);
+    expect(
+      recordSample(db, stale, { ...fail(), legs: [] }, randomUUID(), 4800, now),
+    ).toBeUndefined();
     expect(count("evidence")).toBe(0);
   });
+  it("holds the 100-incident cap and prunes an expired case before new admission", () => {
+    const seed = db.connection.prepare(
+      "INSERT INTO incidents (id,service_id,epoch,state,state_version,opened_at,closed_at) VALUES (?,?,0,'CLOSED_BY_RESET',0,?,?)",
+    );
+    const oldest = randomUUID();
+    db.transaction(() => {
+      seed.run(oldest, DEMO_ID, now - 1000, now - 900);
+      for (let i = 1; i < 100; i++) seed.run(randomUUID(), DEMO_ID, now - 1000, now - 900);
+    });
+    sample();
+    sample();
+    sample();
+    expect(count("incidents")).toBe(100);
+    expect(
+      db.connection.prepare("SELECT 1 FROM incidents WHERE closed_at IS NULL").get(),
+    ).toBeUndefined();
+    const expired = now - 8 * 86_400_000;
+    db.connection
+      .prepare("UPDATE incidents SET opened_at=?,closed_at=? WHERE id=?")
+      .run(expired - 1, expired, oldest);
+    sample();
+    expect(count("incidents")).toBe(100);
+    expect(db.connection.prepare("SELECT 1 FROM incidents WHERE id=?").get(oldest)).toBeUndefined();
+    expect(
+      db.connection.prepare("SELECT state FROM incidents WHERE closed_at IS NULL").get()?.state,
+    ).toBe("DETECTED");
+  });
+  it("rejects excess telemetry at 50 MiB while retaining the active incident evidence", () => {
+    sample();
+    sample();
+    sample();
+    const incident = String(db.connection.prepare("SELECT id FROM incidents").get()?.id);
+    const insert = db.connection.prepare(
+      "INSERT INTO evidence (id,service_id,incident_id,kind,epoch,revision,observed_at,correlation_id,payload,byte_count) VALUES (?,?,?,'log',0,0,?,?,?,?)",
+    );
+    const size = () =>
+      Number(db.connection.prepare("SELECT sum(byte_count) AS n FROM evidence").get()?.n);
+    const limit = 50 * 1024 * 1024;
+    const payload = JSON.stringify("a".repeat(16_382));
+    db.transaction(() => {
+      const remaining = limit - size();
+      const records = Math.floor(remaining / 16_384);
+      for (let i = 0; i < records; i++)
+        insert.run(randomUUID(), DEMO_ID, incident, now, randomUUID(), payload, 16_384);
+      const tail = remaining % 16_384;
+      if (tail >= 2)
+        insert.run(
+          randomUUID(),
+          DEMO_ID,
+          incident,
+          now,
+          randomUUID(),
+          JSON.stringify("a".repeat(tail - 2)),
+          tail,
+        );
+    });
+    const bytesBefore = size();
+    const rowsBefore = count("evidence");
+    expect(bytesBefore).toBeGreaterThanOrEqual(limit - 1);
+    expect(() => sample("healthy")).toThrow("Protected evidence reached its storage limit");
+    expect(size()).toBe(bytesBefore);
+    expect(count("evidence")).toBe(rowsBefore);
+    expect(
+      db.connection.prepare("SELECT state FROM incidents WHERE id=?").get(incident)?.state,
+    ).toBe("DETECTED");
+  }, 20_000);
   it("correlates bounded redacted logs and deduplicates equal payloads", () => {
     const correlation = randomUUID();
     const log = {

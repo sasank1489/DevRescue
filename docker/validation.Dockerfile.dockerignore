@@ -6,3 +6,5 @@
 !docker
 !docker/validation-runner.mjs
 !docker/validation.Dockerfile
+!docker/.validation-apk
+!docker/.validation-apk/*.apk

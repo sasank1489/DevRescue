@@ -33,6 +33,7 @@ test-results/
 playwright-report/
 playwright/.cache/
 trivy-report.json
+docker/.validation-apk/
 
 # Unreviewed evidence
 codex-evidence/raw/

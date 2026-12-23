@@ -97,7 +97,7 @@ export function startMonitor(
         legs.find((leg) => leg.outcome !== "healthy")?.outcome ??
         "healthy";
       if (!shutdown.signal.aborted) {
-        recordSample(
+        const changes = recordSample(
           db,
           snapshot,
           { startedAt, legs, outcome, failures: 0, successes: 0 },
@@ -106,7 +106,9 @@ export function startMonitor(
             config.PROBE_INTERVAL_MS * 2,
             config.PROBE_INTERVAL_MS + config.PROBE_DEADLINE_MS + 250,
           ),
-        ).forEach(publish);
+        );
+        if (!changes) return;
+        changes.forEach(publish);
         onSample?.(correlationId);
         previousFault = false;
       }

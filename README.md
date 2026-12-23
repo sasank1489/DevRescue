@@ -6,6 +6,20 @@ When a service starts failing, developers often have to correlate scattered sign
 
 **Phase 6 adds the operator dashboard.** Use it to monitor the synthetic service, review diagnosis and Docker validation evidence, explicitly approve a checked change, and see the outcome of live verification or rollback.
 
+## Windows runnable release
+
+Use Windows PowerShell, Node.js `24.19.0`, and npm `11.17.0`. The default release uses keyless fixtures and generates distinct local credentials. Docker Desktop with WSL2 is required for real sandbox validation. See the [Phase 9 release guide](docs/phase-09-release-deployment.md) for image preparation, alternate ports, verification commands, and the current release status.
+
+```powershell
+npm ci --ignore-scripts
+npm run init:release
+$env:NEXT_TELEMETRY_DISABLED = '1'
+npm run build
+npm run start:release
+```
+
+Open [the local dashboard](http://127.0.0.1:3000) and enter the operator token from the ignored `.env`. Press Ctrl+C in the launcher terminal to stop the three services. The API initializes SQLite on first launch. For actual sandbox recovery, follow the pinned image preparation steps in the release guide.
+
 ## Local development
 
 Use Windows PowerShell, Node.js `24.19.0`, and npm `11.17.0`. Docker is optional for running this foundation. Start with roughly 1 GiB free RAM for install and build, and run expensive checks serially.
@@ -65,4 +79,4 @@ The [Phase 8 report](docs/phase-08-testing-review.md) tracks acceptance criteria
 - [Hackathon alignment](docs/hackathon-alignment.md) and [Codex evidence guide](codex-evidence/README.md)
 - [System architecture and technical design](docs/architecture/README.md) and [Codex project instructions](AGENTS.md)
 
-Phase 9 requires explicit developer approval.
+Phase 10 requires explicit developer approval.

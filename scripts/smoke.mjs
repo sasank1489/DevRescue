@@ -21,6 +21,7 @@ const operator = "synthetic-smoke-operator-token";
 const demo = "synthetic-smoke-demo-token";
 const apiPort = "43901",
   demoPort = "43902";
+const releaseTransients = process.argv.includes("--release-transients");
 const env = {
   ...process.env,
   API_HOST: "127.0.0.1",
@@ -34,7 +35,7 @@ const env = {
   WEB_ORIGIN: "http://127.0.0.1:3000",
   AI_LIVE_ENABLED: "false",
   AI_LIVE_ROUTES: "[]",
-  PROBE_INTERVAL_MS: "600",
+  PROBE_INTERVAL_MS: releaseTransients ? "2000" : "600",
   PROBE_DEADLINE_MS: "1200",
 };
 async function start(entry) {
@@ -180,6 +181,28 @@ try {
     console.log(
       scenario + ": detected once, correlated evidence verified, reset and reconnect verified.",
     );
+  }
+  if (releaseTransients) {
+    for (let trial = 1; trial <= 10; trial++) {
+      const activated = await post("/demo/activate", { scenario: "SCN-01", epoch });
+      await until("first qualifying failure", async () => {
+        const { latest } = await read("/monitoring/status");
+        return latest?.revision === activated.configRevision && latest.payload.failures === 1;
+      });
+      epoch = (await post("/demo/reset", { epoch: activated.epoch })).epoch;
+      await until("healthy runtime after transient fault", async () => {
+        const { latest } = await read("/monitoring/status");
+        return latest?.fixtureEpoch === epoch && latest.payload.outcome === "healthy";
+      });
+      const { items } = await read("/monitoring/probes?limit=20");
+      const qualifying = items.filter(
+        (item) =>
+          item.revision === activated.configRevision && item.payload.outcome === "target_failure",
+      );
+      assert.equal(qualifying.length, 1);
+      assert.equal((await read("/incidents")).items.length, 2);
+      console.log(JSON.stringify({ transientTrial: trial, qualifyingProbes: 1, newIncidents: 0 }));
+    }
   }
   const gateway = await post("/ai/fixture-check", { epoch, script: ["transient", "success"] });
   assert.equal(gateway.ok, true);

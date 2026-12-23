@@ -23,6 +23,7 @@ export default [
         clearTimeout: "readonly",
         Buffer: "readonly",
         fetch: "readonly",
+        AbortController: "readonly",
         AbortSignal: "readonly",
       },
     },

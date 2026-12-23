@@ -11,6 +11,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { DatabaseSync } from "node:sqlite";
 
 const docker = process.argv.includes("--docker");
+const releaseSample = process.argv.includes("--release-sample");
+if (releaseSample && !docker) throw new Error("The release sample requires --docker");
 const image = process.env.DEVRESCUE_SANDBOX_IMAGE_ID;
 if (docker && !/^sha256:[a-f0-9]{64}$/.test(image ?? ""))
   throw new Error("Set the approved local image ID for actual Docker verification");
@@ -40,7 +42,7 @@ async function start(file, liveFault = false) {
     AI_DIAGNOSIS_LIVE_APPROVED: "false",
     AI_LIVE_ROUTES: "[]",
     LOG_LEVEL: "silent",
-    PROBE_INTERVAL_MS: "650",
+    PROBE_INTERVAL_MS: releaseSample ? "2000" : "650",
     PROBE_DEADLINE_MS: "1500",
   };
   delete env.DEVRESCUE_SANDBOX_IMAGE_ID;
@@ -138,6 +140,7 @@ async function wait(label, read, ms = 15_000) {
 async function scenario(scenarioId, rollback = false) {
   const before = await get("/demo");
   const startedAt = performance.now();
+  const activationClock = Date.now();
   const activated = await post(
     "/demo/activate",
     { scenario: scenarioId, epoch: before.epoch },
@@ -150,6 +153,8 @@ async function scenario(scenarioId, rollback = false) {
   );
   const path = "/incidents/" + detected.id;
   const detectionMs = Math.round(performance.now() - startedAt);
+  const durableDetectionMs = Date.parse(detected.openedAt) - activationClock;
+  assert(durableDetectionMs >= 0);
   const activatedRuntime = await runtime();
   assert.equal(activatedRuntime.configRevision, activated.configRevision);
   const faultCode = scenarioId === "SCN-02" ? "READINESS_MISCONFIGURED" : "REQUEST_TIMEOUT";
@@ -300,6 +305,7 @@ async function scenario(scenarioId, rollback = false) {
     JSON.stringify({
       scenario: scenarioId,
       detectionMs,
+      durableDetectionMs,
       validationMs,
       liveOnlyFailure: rollback,
       validation: validation.status,
@@ -334,7 +340,13 @@ try {
   const notices = [];
   stream.on("incident.changed", (event) => notices.push(event));
   const incidentPaths = [];
-  for (const id of ["SCN-01", "SCN-02", "SCN-03"]) incidentPaths.push(await scenario(id));
+  const counts = releaseSample ? [10, 10, 5] : [1, 1, 1];
+  for (const [index, id] of ["SCN-01", "SCN-02", "SCN-03"].entries()) {
+    for (let trial = 1; trial <= counts[index]; trial++) {
+      console.log(JSON.stringify({ started: id, trial, total: counts[index] }));
+      incidentPaths.push(await scenario(id));
+    }
+  }
   assert(notices.some((event) => event.kind === "proposal.created" && event.state === "PROPOSED"));
   if (docker)
     assert(

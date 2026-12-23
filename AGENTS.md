@@ -2,7 +2,7 @@
 
 ## Current authorization
 
-Phase 8 covers defensive testing, integration verification and technical review. Use the existing API and workflow guards and preserve the local-only operating model. Begin each later phase only after explicit developer approval. The developer controls commits and pushes. Review the working tree, preserve existing edits, and use truthful incremental commit descriptions. The design and traceability are indexed in [Architecture](docs/architecture/README.md). Consult the [Phase 8 report](docs/phase-08-testing-review.md) for the verification matrix and open release gates.
+Phase 9 covers release remediation and local runnable release verification. Preserve the loopback process model and existing recovery guards. Prepare image inputs from trusted sources, build offline, and validate with the inspected image ID. Begin each later phase only after explicit developer approval. The developer controls commits, pushes, workflow dispatches and publication. Review the working tree and preserve existing edits. Consult the [Phase 8 matrix](docs/phase-08-testing-review.md) and the [Phase 9 report](docs/phase-09-release-deployment.md) for verification and open release gates.
 
 ## Project and boundaries
 

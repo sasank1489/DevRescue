@@ -12,17 +12,50 @@ const docker = Boolean(process.env.DEVRESCUE_SANDBOX_IMAGE_ID);
 const rollback = process.env.DEVRESCUE_BROWSER_ROLLBACK === "true";
 const phase = process.env.DEVRESCUE_BROWSER_PHASE;
 const screenshots =
-  "codex-evidence/local/phase-" + (phase === "07" || phase === "08" ? phase : "06");
+  "codex-evidence/local/phase-" +
+  (phase === "07" || phase === "08" || phase === "09" ? phase : "06");
 const children: ChildProcess[] = [];
+let api: ChildProcess;
+let serviceEnv: NodeJS.ProcessEnv;
 let directory: string | undefined;
 let hostSampler: ReturnType<typeof setInterval> | undefined;
 const hostSamples: { at: string; usedMiB: number }[] = [];
+
+async function startService(entry: string) {
+  const child = fork(entry, [], { env: serviceEnv, execArgv: ["--max-old-space-size=112"] });
+  children.push(child);
+  const [message] = await Promise.race([
+    once(child, "message", { signal: AbortSignal.timeout(25_000) }),
+    once(child, "exit").then(([code]) => {
+      throw new Error("Local service exited early: " + code);
+    }),
+  ]);
+  expect(message).toBe("ready");
+  return child;
+}
+
+async function stopService(child: ChildProcess) {
+  if (child.exitCode != null || child.signalCode != null) return;
+  const exiting = once(child, "exit", { signal: AbortSignal.timeout(12_000) });
+  if (child.connected) child.send("shutdown", () => {});
+  try {
+    const [code] = await exiting;
+    expect(code).toBe(0);
+  } catch (error) {
+    if (child.exitCode == null && child.signalCode == null) {
+      const killed = once(child, "exit");
+      child.kill();
+      await killed;
+    }
+    throw error;
+  }
+}
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "devrescue-dashboard-"));
   await mkdir(screenshots, { recursive: true });
-  if (phase === "08") {
+  if (phase === "08" || phase === "09") {
     const sample = () =>
       hostSamples.push({
         at: new Date().toISOString(),
@@ -31,7 +64,7 @@ test.beforeAll(async () => {
     sample();
     hostSampler = setInterval(sample, 1000);
   }
-  const env = {
+  serviceEnv = {
     ...process.env,
     NODE_ENV: "test",
     API_HOST: "127.0.0.1",
@@ -50,39 +83,13 @@ test.beforeAll(async () => {
     PROBE_DEADLINE_MS: "1500",
     DEVRESCUE_TEST_LIVE_FAILURE: rollback ? "candidate-regression" : "",
   };
-  for (const entry of ["apps/api/dist/main.js", "apps/demo/dist/main.js"]) {
-    const child = fork(entry, [], { env, execArgv: ["--max-old-space-size=112"] });
-    children.push(child);
-    const [message] = await Promise.race([
-      once(child, "message", { signal: AbortSignal.timeout(25_000) }),
-      once(child, "exit").then(([code]) => {
-        throw new Error("Local service exited early: " + code);
-      }),
-    ]);
-    expect(message).toBe("ready");
-  }
+  api = await startService("apps/api/dist/main.js");
+  await startService("apps/demo/dist/main.js");
 });
 
 test.afterAll(async () => {
   try {
-    const stopped = await Promise.allSettled(
-      children.reverse().map(async (child) => {
-        if (child.exitCode != null || child.signalCode != null) return;
-        const exiting = once(child, "exit", { signal: AbortSignal.timeout(12_000) });
-        if (child.connected) child.send("shutdown");
-        try {
-          const [code] = await exiting;
-          expect(code).toBe(0);
-        } catch (error) {
-          if (child.exitCode == null && child.signalCode == null) {
-            const killed = once(child, "exit");
-            child.kill();
-            await killed;
-          }
-          throw error;
-        }
-      }),
-    );
+    const stopped = await Promise.allSettled(children.reverse().map(stopService));
     expect(stopped.filter((item) => item.status === "rejected")).toEqual([]);
   } finally {
     clearInterval(hostSampler);
@@ -155,6 +162,33 @@ async function reset(page: Page) {
   await expect(page.getByText(/Fixture healthy/)).toBeVisible();
 }
 
+async function verifyBackendRestart(page: Page) {
+  const id = new URL(page.url()).hash.split("/").at(-1);
+  const origin = "http://127.0.0.1:43921/api/v1";
+  const incidentUrl = origin + "/incidents/" + id;
+  async function read(url: string) {
+    const response = await page.request.get(url, { headers: { Authorization: "Bearer " + token } });
+    expect(response.ok()).toBe(true);
+    return (await response.json()).data;
+  }
+  const timeline = await read(incidentUrl + "/timeline?limit=100");
+  const before = await read(origin + "/demo");
+  await stopService(api);
+  await expect(page.getByText("Updates disconnected", { exact: true })).toBeVisible();
+  const refreshed = page.waitForResponse(
+    (response) => response.url() === incidentUrl && response.ok(),
+  );
+  api = await startService("apps/api/dist/main.js");
+  await expect(page.getByText("Live updates", { exact: true })).toBeVisible();
+  await refreshed;
+  const after = await read(incidentUrl + "/timeline?limit=100");
+  const seen = new Set(after.items.map((item: { seq: number }) => item.seq));
+  expect(seen.size).toBe(after.items.length);
+  expect(after.items.slice(0, timeline.items.length)).toEqual(timeline.items);
+  expect(after.snapshotSeq).toBeGreaterThanOrEqual(timeline.snapshotSeq);
+  expect((await read(origin + "/demo")).configRevision).toBe(before.configRevision);
+}
+
 test("authenticates against the actual API, reconnects and renders a responsive overview", async ({
   page,
   context,
@@ -184,7 +218,7 @@ test("authenticates against the actual API, reconnects and renders a responsive 
   await page.getByRole("dialog").getByRole("button", { name: "Connect", exact: true }).click();
   await expect(page.getByText("Live updates", { exact: true })).toBeVisible();
   await expect(page.getByText(/Latest request/)).toBeVisible({ timeout: 25_000 });
-  if (phase === "07" || phase === "08") {
+  if (phase === "07" || phase === "08" || phase === "09") {
     const diagnostics = await context.newCDPSession(page);
     try {
       await diagnostics.send("Performance.enable");
@@ -268,6 +302,7 @@ test("shows actual fixture diagnosis and drives guarded Docker recovery when con
   if (!docker) {
     await expect(page.getByText(/Docker validation unavailable/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Start sandbox validation" })).toBeDisabled();
+    await verifyBackendRestart(page);
     await reset(page);
     return;
   }
@@ -285,6 +320,7 @@ test("shows actual fixture diagnosis and drives guarded Docker recovery when con
     timeout: 28_000,
   });
   await expect(page.getByText("3 / 3", { exact: true })).toBeVisible();
+  await verifyBackendRestart(page);
   await page.screenshot({
     path: join(screenshots, "recovery.png"),
     animations: "disabled",

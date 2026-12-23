@@ -21,6 +21,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dev": "node scripts/local.mjs",
+    "init:release": "node scripts/release.mjs --init",
+    "start:release": "node scripts/release.mjs",
     "start:api": "node --env-file-if-exists=.env apps/api/dist/main.js",
     "start:demo": "node --env-file-if-exists=.env apps/demo/dist/main.js",
     "dev:web": "npm run dev -w @devrescue/web",

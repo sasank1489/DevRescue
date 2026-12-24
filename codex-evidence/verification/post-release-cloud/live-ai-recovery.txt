@@ -1,0 +1,10 @@
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+{"started":"SCN-02","trial":1,"total":1}
+{"diagnosis":{"mode":"live","provider":"gemini","model":"gemini-3.1-flash-lite","cached":false},"typedProposal":true}
+{"scenario":"SCN-02","detectionMs":1765,"durableDetectionMs":1718,"validationMs":7197,"liveOnlyFailure":false,"validation":"passed","report":{"jobId":"63d8688a-1c09-4d03-bb31-069d40e58ada","manifestDigest":"e4b42da669af07a7d680e304f90d18ec6338c53a4e81f59d8857515dcfd88f87","baseline":{"code":"READINESS_MISCONFIGURED","elapsedMs":0},"candidate":{"code":"OK","elapsedMs":0},"regression":{"code":"OK","elapsedMs":0}},"exitCode":0,"limits":{"memoryBytes":536870912,"nanoCpus":1000000000,"pids":64},"cleanup":"clean","live":{"state":"RECOVERED","appliedRevision":2,"healthySamples":3,"elapsedFromApprovalMs":1780}}
+[{"outcome":"success","inputTokens":641,"outputTokens":308,"durationMs":1878}]
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+API and demo restart preserved runtime revision, incident evidence, timeline and fixture cache.
+Docker-assisted recovery smoke passed.

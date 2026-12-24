@@ -60,8 +60,9 @@ export function makeClient(
   origin = apiOrigin(),
   onUnauthorized?: () => void,
 ) {
-  // Even an overridden address stays inside the designated local API boundary.
-  if (origin !== apiOrigin(new URL(origin).port)) throw new Error("Expected a loopback API origin");
+  // An empty prefix uses the current dashboard origin, via the production proxy.
+  if (origin && origin !== apiOrigin(new URL(origin).port))
+    throw new Error("Expected same-origin or a loopback API origin");
   const pending = new Set<string>();
   async function request<T extends z.ZodType>(
     path: string,

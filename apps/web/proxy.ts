@@ -4,14 +4,25 @@ import { apiOrigin } from "./lib/local-origin";
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
-  if (!/^127\.0\.0\.1:[1-9]\d{3,4}$/.test(host))
-    return new NextResponse("Dashboard requires a literal loopback address.", {
+  const publicOrigin = process.env.DEVRESCUE_PUBLIC_ORIGIN;
+  let publicHost: string | undefined;
+  if (publicOrigin) {
+    try {
+      const url = new URL(publicOrigin);
+      if (url.protocol === "https:" && url.origin === publicOrigin && !url.port)
+        publicHost = url.host;
+    } catch {
+      // Invalid cloud configuration fails closed below.
+    }
+  }
+  if (publicOrigin ? host !== publicHost : !/^127\.0\.0\.1:[1-9]\d{3,4}$/.test(host))
+    return new NextResponse("Dashboard host is not allowed.", {
       status: 403,
       headers: { "Cache-Control": "no-store", "Content-Type": "text/plain" },
     });
 
-  const endpoint = apiOrigin(process.env.DEVRESCUE_WEB_API_PORT);
-  const socket = endpoint.replace("http:", "ws:");
+  const endpoint = publicHost ? "" : apiOrigin(process.env.DEVRESCUE_WEB_API_PORT);
+  const socket = publicHost ? "wss://" + publicHost : endpoint.replace("http:", "ws:");
   const development = process.env.NODE_ENV === "development";
   const nonce = randomBytes(18).toString("base64");
   const policy = [

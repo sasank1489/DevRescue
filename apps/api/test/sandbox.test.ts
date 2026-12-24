@@ -48,6 +48,7 @@ function harness(
   const commands: string[][] = [];
   const command: DockerCommand = async (args, signal, input) => {
     commands.push(args);
+    if (args[0] === "version") return okay(opts.remote ? "windows" : "linux");
     if (args[0] === "context")
       return okay(
         opts.remote ? "tcp://127.0.0.1:2375" : "npipe:////./pipe/dockerDesktopLinuxEngine",

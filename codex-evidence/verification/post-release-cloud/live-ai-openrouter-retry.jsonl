@@ -1,0 +1,1 @@
+{"provider":"openrouter","model":"google/gemma-4-31b-it:free","actualRequests":1,"accepted":false,"reasons":["invalid_request"],"latencyMs":875,"inputTokens":null,"outputTokens":null,"http":404}

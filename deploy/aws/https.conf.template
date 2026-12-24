@@ -1,0 +1,70 @@
+# Install under sites-enabled. @PUBLIC_IP@ is one reviewed IPv4 address.
+limit_req_zone $binary_remote_addr zone=devrescue_ip:1m rate=8r/s;
+limit_req_zone $server_name zone=devrescue_global:1m rate=25r/s;
+limit_conn_zone $binary_remote_addr zone=devrescue_conn_ip:1m;
+limit_conn_zone $server_name zone=devrescue_conn_global:1m;
+map $http_upgrade $devrescue_connection {
+    default upgrade;
+    '' close;
+}
+
+server {
+    listen 443 ssl default_server;
+    server_name @PUBLIC_IP@;
+    ssl_certificate /etc/letsencrypt/live/devrescue-ip/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/devrescue-ip/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_tickets off;
+    if ($http_host != "@PUBLIC_IP@") { return 421; }
+
+    include /etc/devrescue/judges.nginx;
+    deny all;
+    client_max_body_size 32k;
+    client_body_timeout 10s;
+    limit_req zone=devrescue_ip burst=24 nodelay;
+    limit_req zone=devrescue_global burst=48 nodelay;
+    limit_req_status 429;
+    limit_conn devrescue_conn_ip 12;
+    limit_conn devrescue_conn_global 32;
+    limit_conn_status 429;
+    access_log off;
+    error_log /var/log/nginx/devrescue-error.log crit;
+
+    # API routes preserve the real browser Origin and never receive spoofable forwarding headers.
+    location ^~ /api/v1/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host @PUBLIC_IP@;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Forwarded "";
+        proxy_read_timeout 25s;
+    }
+
+    location = /socket.io/ {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_http_version 1.1;
+        proxy_set_header Host @PUBLIC_IP@;
+        proxy_set_header Origin $http_origin;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $devrescue_connection;
+        proxy_set_header X-Forwarded-Host "";
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Forwarded "";
+        proxy_read_timeout 65s;
+    }
+
+    location ^~ /internal/ { return 404; }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host @PUBLIC_IP@;
+        proxy_set_header X-Forwarded-Host @PUBLIC_IP@;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header Forwarded "";
+        proxy_set_header Authorization "";
+    }
+}

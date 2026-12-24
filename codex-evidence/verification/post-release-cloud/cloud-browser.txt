@@ -1,0 +1,14 @@
+
+> devrescue@0.1.0 test:browser
+> playwright test --grep authenticates against|shows actual fixture diagnosis
+
+
+Running 2 tests using 1 worker
+
+API listening on http://127.0.0.1:43921
+Demo listening on http://127.0.0.1:43922
+  ok 1 tests\browser\dashboard.spec.ts:192:1 › authenticates against the actual API, reconnects and renders a responsive overview (6.7s)
+API listening on http://127.0.0.1:43921
+  ok 2 tests\browser\dashboard.spec.ts:296:1 › shows actual fixture diagnosis and drives guarded Docker recovery when configured (9.4s)
+
+  2 passed (30.4s)

@@ -1,0 +1,3 @@
+{"provider":"gemini","model":"gemini-3.1-flash-lite","actualRequests":1,"accepted":true,"latencyMs":1600,"inputTokens":90,"outputTokens":56,"http":200}
+{"provider":"groq","model":"openai/gpt-oss-20b","actualRequests":1,"accepted":true,"latencyMs":513,"inputTokens":234,"outputTokens":68,"http":200,"x-ratelimit-limit-requests":"100","x-ratelimit-limit-tokens":"8000","x-ratelimit-reset-requests":"14m24s","x-ratelimit-reset-tokens":"3.074s"}
+{"provider":"openrouter","model":"google/gemma-4-31b-it:free","actualRequests":1,"accepted":false,"reasons":["invalid_request"],"latencyMs":606,"inputTokens":null,"outputTokens":null,"http":404}

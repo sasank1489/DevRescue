@@ -12,7 +12,14 @@ import { DatabaseSync } from "node:sqlite";
 
 const docker = process.argv.includes("--docker");
 const releaseSample = process.argv.includes("--release-sample");
+const liveDiagnosis = process.argv.includes("--live-gemini");
 if (releaseSample && !docker) throw new Error("The release sample requires --docker");
+if (liveDiagnosis && releaseSample) throw new Error("The live smoke allows one diagnosis only");
+const liveRoutes = liveDiagnosis
+  ? JSON.parse(process.env.AI_LIVE_ROUTES ?? "[]").filter((route) => route.provider === "gemini")
+  : [];
+if (liveDiagnosis && (liveRoutes.length !== 1 || !process.env.GEMINI_API_KEY))
+  throw new Error("The live smoke needs one approved Gemini route and its key");
 const image = process.env.DEVRESCUE_SANDBOX_IMAGE_ID;
 if (docker && !/^sha256:[a-f0-9]{64}$/.test(image ?? ""))
   throw new Error("Set the approved local image ID for actual Docker verification");
@@ -38,13 +45,16 @@ async function start(file, liveFault = false) {
     DATABASE_PATH: file,
     OPERATOR_TOKEN: operator,
     DEMO_TOKEN: demo,
-    AI_LIVE_ENABLED: "false",
-    AI_DIAGNOSIS_LIVE_APPROVED: "false",
-    AI_LIVE_ROUTES: "[]",
+    AI_LIVE_ENABLED: String(liveDiagnosis),
+    AI_DIAGNOSIS_LIVE_APPROVED: String(liveDiagnosis),
+    AI_LIVE_ROUTES: JSON.stringify(liveRoutes),
     LOG_LEVEL: "silent",
     PROBE_INTERVAL_MS: releaseSample ? "2000" : "650",
     PROBE_DEADLINE_MS: "1500",
   };
+  if (!liveDiagnosis) delete env.GEMINI_API_KEY;
+  delete env.GROQ_API_KEY;
+  delete env.OPENROUTER_API_KEY;
   delete env.DEVRESCUE_SANDBOX_IMAGE_ID;
   delete env.DEVRESCUE_TEST_LIVE_FAILURE;
   if (docker) env.DEVRESCUE_SANDBOX_IMAGE_ID = image;
@@ -186,11 +196,20 @@ async function scenario(scenarioId, rollback = false) {
       },
       80_000,
     );
-  const diagnosis = await post(path + "/analyses", { mode: "fixture", version: detected.version });
+  const diagnosis = await post(path + "/analyses", {
+    mode: liveDiagnosis ? "live" : "fixture",
+    version: detected.version,
+  });
   assert.equal(diagnosis.state, "DIAGNOSING");
   const proposed = await inState("PROPOSED", "AI_UNAVAILABLE");
   assert.equal(proposed.state, "PROPOSED");
-  assert.equal(proposed.latestAnalysis.provenance.mode, "fixture");
+  assert.equal(proposed.latestAnalysis.provenance.mode, liveDiagnosis ? "live" : "fixture");
+  if (liveDiagnosis) {
+    assert.equal(proposed.latestAnalysis.provenance.provider, "gemini");
+    console.log(
+      JSON.stringify({ diagnosis: proposed.latestAnalysis.provenance, typedProposal: true }),
+    );
+  }
   assert.equal(proposed.proposal.expectedRevision, activated.configRevision);
   assert.equal(
     proposed.proposal.after,
@@ -327,8 +346,19 @@ function audit(file, types) {
       reopened
         .prepare("SELECT count(*) AS count FROM provider_usage WHERE route_id NOT LIKE 'fixture-%'")
         .get().count,
-      0,
+      liveDiagnosis ? 1 : 0,
     );
+    if (liveDiagnosis) {
+      console.log(
+        JSON.stringify(
+          reopened
+            .prepare(
+              "SELECT outcome,reported_input_tokens AS inputTokens,reported_output_tokens AS outputTokens,finished_at-started_at AS durationMs FROM provider_usage WHERE route_id NOT LIKE 'fixture-%'",
+            )
+            .all(),
+        ),
+      );
+    }
     assert.deepEqual(reopened.prepare("PRAGMA foreign_key_check").all(), []);
   } finally {
     reopened.close();
@@ -341,7 +371,8 @@ try {
   stream.on("incident.changed", (event) => notices.push(event));
   const incidentPaths = [];
   const counts = releaseSample ? [10, 10, 5] : [1, 1, 1];
-  for (const [index, id] of ["SCN-01", "SCN-02", "SCN-03"].entries()) {
+  const scenarios = liveDiagnosis ? ["SCN-02"] : ["SCN-01", "SCN-02", "SCN-03"];
+  for (const [index, id] of scenarios.entries()) {
     for (let trial = 1; trial <= counts[index]; trial++) {
       console.log(JSON.stringify({ started: id, trial, total: counts[index] }));
       incidentPaths.push(await scenario(id));
@@ -366,7 +397,12 @@ try {
   audit(
     file,
     docker
-      ? ["proposal.created", "validation.failed", "decision.approved", "recovery.verified"]
+      ? [
+          "proposal.created",
+          ...(liveDiagnosis ? [] : ["validation.failed"]),
+          "decision.approved",
+          "recovery.verified",
+        ]
       : ["proposal.created", "incident.closed_by_reset"],
   );
   await start(file);
@@ -383,7 +419,7 @@ try {
   console.log(
     "API and demo restart preserved runtime revision, incident evidence, timeline and fixture cache.",
   );
-  if (docker) {
+  if (docker && !liveDiagnosis) {
     const rollback = join(directory, "rollback.sqlite");
     await start(rollback, true);
     await scenario("SCN-01", true);

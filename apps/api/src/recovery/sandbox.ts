@@ -41,6 +41,7 @@ const containerName = (owner: string, job: string) => "devrescue-" + owner + "-"
 const OWNER = "devrescue.installation";
 const JOB = "devrescue.validation";
 const LOCAL_ENGINE = "npipe:////./pipe/dockerDesktopLinuxEngine";
+const LINUX_ENGINE = "unix:///var/run/docker.sock";
 
 export function createArgs(owner: string, manifest: ValidationManifest) {
   if (!/^[a-f0-9]{16}$/.test(owner) || !idPattern.test(manifest.jobId))
@@ -187,13 +188,16 @@ type Inspect = {
 class OutputLimit extends Error {}
 
 export function localDocker(): DockerCommand {
+  const linux = process.platform === "linux";
   const programFiles = process.env.ProgramFiles ?? "C:\\Program Files";
   const systemExe = win32.join(programFiles, "Docker", "Docker", "resources", "bin", "docker.exe");
   const localAppData = process.env.LOCALAPPDATA;
-  const exe =
+  const windowsExe =
     !existsSync(systemExe) && localAppData && win32.isAbsolute(localAppData)
       ? win32.join(localAppData, "Programs", "DockerDesktop", "resources", "bin", "docker.exe")
       : systemExe;
+  const exe = linux ? "/usr/bin/docker" : windowsExe;
+  const engine = linux ? ["--host", LINUX_ENGINE] : ["--context", "desktop-linux"];
   const env: NodeJS.ProcessEnv = {};
   for (const name of ["SystemRoot", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"])
     if (process.env[name]) env[name] = process.env[name];
@@ -203,7 +207,7 @@ export function localDocker(): DockerCommand {
         reject(signal.reason);
         return;
       }
-      const child = spawn(exe, ["--context", "desktop-linux", ...args], {
+      const child = spawn(exe, [...engine, ...args], {
         env,
         shell: false,
         windowsHide: true,
@@ -343,6 +347,10 @@ export class DockerSandbox implements Sandbox {
   }
 
   private async isLocal(signal: AbortSignal) {
+    if (process.platform === "linux") {
+      const version = await this.command(["version", "--format", "{{.Server.Os}}"], signal);
+      return version.code === 0 && version.stdout.trim() === "linux";
+    }
     const context = await this.command(
       ["context", "inspect", "desktop-linux", "--format", "{{.Endpoints.docker.Host}}"],
       signal,

@@ -1,0 +1,22 @@
+[Unit]
+Description=DevRescue operator dashboard
+PartOf=devrescue.target
+
+[Service]
+User=devrescue-web
+Group=devrescue-web
+WorkingDirectory=/opt/devrescue/current/apps/web
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=/etc/devrescue/public.env
+ExecStart=/opt/node/bin/node --max-old-space-size=384 /opt/devrescue/current/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=300

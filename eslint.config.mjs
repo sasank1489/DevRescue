@@ -8,6 +8,7 @@ export default [
       "**/next-env.d.ts",
       "**/.devrescue-local/**",
       "**/coverage/**",
+      "codex-evidence/local/**",
     ],
   },
   js.configs.recommended,

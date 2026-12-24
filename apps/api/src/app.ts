@@ -3,6 +3,7 @@ import express from "express";
 import type { ErrorRequestHandler } from "express";
 import { DEMO_ID, ProbeResult } from "@devrescue/contracts";
 import type { Config } from "./config.js";
+import { isLocalApiHost, isPublicApiHost } from "./config.js";
 import type { Database } from "./db/database.js";
 import { authorize, HttpError } from "./security.js";
 import { actionsAllowed, phase4Routes } from "./phase4-routes.js";
@@ -42,7 +43,10 @@ export function createApp(
           JSON.stringify({ event: "request_complete", requestId, status: res.statusCode }),
         );
     });
-    if (req.get("host") !== "127.0.0.1:" + config.API_PORT)
+    if (
+      !isLocalApiHost(req.get("host"), config) &&
+      !(isPublicApiHost(req.get("host"), config) && req.path.startsWith("/api/v1/"))
+    )
       return next(new HttpError(403, "FORBIDDEN", "Host is not allowed"));
     next();
   });

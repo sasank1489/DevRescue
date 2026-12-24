@@ -1,0 +1,138 @@
+Unable to find image 'ubuntu:24.04' locally
+24.04: Pulling from library/ubuntu
+973cd1c1109b: Pulling fs layer
+88657e69aee8: Download complete
+973cd1c1109b: Download complete
+973cd1c1109b: Pull complete
+Digest: sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+Status: Downloaded newer image for ubuntu:24.04
+node-v24.19.0-linux-x64.tar.xz: OK
+Runtime: Ubuntu 24.04.5 LTS, x86_64, v24.19.0, npm 11.17.0
+
+added 344 packages in 5m
+npm notice
+npm notice New major version of npm available! 11.17.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> devrescue@0.1.0 test
+> npm run build:contracts && vitest run
+
+
+> devrescue@0.1.0 build:contracts
+> npm run build -w @devrescue/contracts
+
+
+> @devrescue/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/workspace[39m
+
+ [32m✓[39m apps/api/test/workflow.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 10470[2mms[22m[39m
+   [32m✓[39m fixture diagnosis and guarded recovery [2m(7)[22m
+     [33m[2m✓[22m[39m completes SCN-01 with a mocked sandbox and exact live revision checks[33m 774[2mms[22m[39m
+     [33m[2m✓[22m[39m rejects SCN-03 at candidate validation and keeps live values unchanged[33m 499[2mms[22m[39m
+     [33m[2m✓[22m[39m persists operator rejection without creating a recovery[33m 687[2mms[22m[39m
+     [33m[2m✓[22m[39m blocks a stale revision before operator approval or recovery[33m 661[2mms[22m[39m
+     [33m[2m✓[22m[39m uses the approved REST payloads and protects mutations with token and origin[33m 309[2mms[22m[39m
+   [32m✓[39m validation failure and rollback [2m(10)[22m
+     [33m[2m✓[22m[39m prevents approval for timeout[33m 655[2mms[22m[39m
+     [33m[2m✓[22m[39m prevents approval for failed[33m 701[2mms[22m[39m
+     [33m[2m✓[22m[39m prevents approval for invalid_output[33m 679[2mms[22m[39m
+     [33m[2m✓[22m[39m prevents approval for baseline_not_reproduced[33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m prevents approval for regression_failed[33m 695[2mms[22m[39m
+     [33m[2m✓[22m[39m prevents approval for cleanup_unresolved[33m 677[2mms[22m[39m
+     [33m[2m✓[22m[39m rolls back a controlled live-only failure without claiming a healthy service[33m 847[2mms[22m[39m
+     [33m[2m✓[22m[39m fences an interrupted apply and restores only after explicit reconciliation[33m 722[2mms[22m[39m
+     [33m[2m✓[22m[39m reconciles an interrupted rollback without a second configuration write[33m 814[2mms[22m[39m
+     [33m[2m✓[22m[39m invalidates interrupted analysis and cleans only a persisted validation job[33m 707[2mms[22m[39m
+ [32m✓[39m apps/api/test/monitoring.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 2572[2mms[22m[39m
+   [32m✓[39m monitoring persistence [2m(9)[22m
+     [33m[2m✓[22m[39m rejects excess telemetry at 50 MiB while retaining the active incident evidence[33m 1065[2mms[22m[39m
+   [32m✓[39m Phase 4 HTTP [2m(2)[22m
+     [33m[2m✓[22m[39m authenticates and validates ingestion, and bounds API responses[33m 405[2mms[22m[39m
+ [32m✓[39m apps/api/test/gateway.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 3123[2mms[22m[39m
+   [32m✓[39m gateway [2m(20)[22m
+     [33m[2m✓[22m[39m fails over on timeout[33m 582[2mms[22m[39m
+ [32m✓[39m apps/api/test/foundation.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 728[2mms[22m[39m
+ [32m✓[39m apps/api/test/sandbox.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m apps/web/test/dashboard.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+ [32m✓[39m apps/demo/test/demo.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 154[2mms[22m[39m
+ [32m✓[39m tests/unit/contracts.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m apps/web/test/latest.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m9 passed[39m[22m[90m (9)[39m
+[2m      Tests [22m [1m[32m86 passed[39m[22m[90m (86)[39m
+[2m   Start at [22m 06:13:22
+[2m   Duration [22m 53.85s[2m (import 57%, tests 38%, transform 5%, worker 1%)[22m
+
+[2m    Isolate [22m [33m9 workers spawned[39m[2m · ~879ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~7.03s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+
+> devrescue@0.1.0 build
+> npm run build:contracts && npm run build -w @devrescue/demo && npm run build -w @devrescue/api && npm run build -w @devrescue/web
+
+
+> devrescue@0.1.0 build:contracts
+> npm run build -w @devrescue/contracts
+
+
+> @devrescue/contracts@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @devrescue/demo@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @devrescue/api@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @devrescue/web@0.1.0 build
+> next build
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.mjs took 429ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 34.8s
+  Running TypeScript ...
+  Finished TypeScript in 29.9s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/2) ...
+✓ Generating static pages using 1 worker (2/2) in 429ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+└ ○ /_not-found
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+curl: (22) The requested URL returned error: 502
+curl: (22) The requested URL returned error: 502
+curl: (22) The requested URL returned error: 502
+curl: (22) The requested URL returned error: 502
+curl: (22) The requested URL returned error: 502
+Demo listening on http://127.0.0.1:3002
+curl: (22) The requested URL returned error: 502
+curl: (22) The requested URL returned error: 502
+curl: (22) The requested URL returned error: 502
+API listening on http://127.0.0.1:3001
+curl: (22) The requested URL returned error: 502
+{"data":{"status":"healthy"},"requestId":"ef03fbf5-87b3-418e-b816-a5a857ead67d"}▲ Next.js 16.5.3
+- Local:         http://127.0.0.1:3000
+- Network:       http://127.0.0.1:3000
+✓ Ready in 5.5s
+✓ Running next.config.mjs took 365ms
+Nginx TLS, dashboard, auth, internal-route isolation and authenticated WebSocket smoke passed using a disposable certificate.

@@ -19,6 +19,14 @@ const duration = (fallback: number, min: number, max: number) =>
     .default(String(fallback))
     .transform(Number)
     .pipe(z.number().int().min(min).max(max));
+const publicOrigin = z.string().refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.origin === value && !url.port;
+  } catch {
+    return false;
+  }
+});
 const schema = z
   .object({
     API_HOST: z.literal("127.0.0.1").default("127.0.0.1"),
@@ -30,6 +38,7 @@ const schema = z
       .regex(/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/)
       .refine((value) => Number(value.split(":").at(-1)) <= 65535)
       .default("http://127.0.0.1:3000"),
+    DEVRESCUE_PUBLIC_ORIGIN: publicOrigin.optional(),
     DATABASE_PATH: z.string().min(1).default(".devrescue-local/devrescue.sqlite"),
     OPERATOR_TOKEN: secret,
     DEMO_TOKEN: secret,
@@ -56,6 +65,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
         result.error.issues.map((issue) => issue.path.join(".")).join(", "),
     );
   const config = result.data;
+  if (config.DEVRESCUE_PUBLIC_ORIGIN && env.NODE_ENV !== "production")
+    throw new Error("Public access requires production mode");
   const releasePath = resolve(".devrescue-local/devrescue.sqlite");
   const databasePath = resolve(config.DATABASE_PATH);
   if (
@@ -67,6 +78,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   return {
     ...config,
+    WEB_ORIGIN: config.DEVRESCUE_PUBLIC_ORIGIN ?? config.WEB_ORIGIN,
     DATABASE_PATH: databasePath,
     providerSecrets: [env.GEMINI_API_KEY, env.GROQ_API_KEY, env.OPENROUTER_API_KEY].filter(
       (value): value is string => Boolean(value),
@@ -74,3 +86,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   };
 }
 export type Config = ReturnType<typeof loadConfig>;
+
+export function isLocalApiHost(host: string | undefined, config: Config) {
+  return host === "127.0.0.1:" + config.API_PORT;
+}
+
+export function isPublicApiHost(host: string | undefined, config: Config) {
+  return Boolean(
+    config.DEVRESCUE_PUBLIC_ORIGIN && host === new URL(config.DEVRESCUE_PUBLIC_ORIGIN).host,
+  );
+}

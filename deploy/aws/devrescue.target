@@ -1,0 +1,7 @@
+[Unit]
+Description=DevRescue application
+Wants=devrescue-api.service devrescue-demo.service devrescue-web.service
+After=devrescue-api.service devrescue-demo.service devrescue-web.service
+
+[Install]
+WantedBy=multi-user.target

@@ -16,13 +16,15 @@ export function useSync(token: string, origin: string) {
   const refresh = useCallback(() => setMarks((old) => ({ ...old, all: old.all + 1 })), []);
 
   useEffect(() => {
-    const socket: Socket<ServerEvents, never> = io(origin, {
+    const options = {
       autoConnect: false,
+      ...(origin ? {} : { transports: ["websocket"] }),
       auth: { token },
       timeout: 5000,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-    });
+    };
+    const socket: Socket<ServerEvents, never> = origin ? io(origin, options) : io(options);
     const lastSeq: Partial<Record<Scope, number>> = {};
     const pending = new Set<Scope>();
     let debounce: ReturnType<typeof setTimeout> | undefined;

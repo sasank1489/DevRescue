@@ -302,7 +302,7 @@ function Shell({
   );
 }
 
-export function Dashboard({ apiPort }: { apiPort?: string }) {
+export function Dashboard({ apiPort, sameOrigin }: { apiPort?: string; sameOrigin?: boolean }) {
   const [place, setPlace] = useState<Place>({ view: "overview" });
   const [session, setSession] = useState<Session>();
   const sessionRef = useRef<Session | undefined>(undefined);
@@ -346,7 +346,7 @@ export function Dashboard({ apiPort }: { apiPort?: string }) {
     setBusy(true);
     setError(undefined);
     try {
-      const origin = apiOrigin(apiPort);
+      const origin = sameOrigin ? "" : apiOrigin(apiPort);
       const client = makeClient(token, controller.signal, fetch, origin, () => {
         if (sessionRef.current?.controller !== controller) return;
         logout();

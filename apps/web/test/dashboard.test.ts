@@ -74,6 +74,17 @@ const detail = Detail.parse({
 }).incident;
 
 describe("dashboard API", () => {
+  it("only sends cloud credentials to relative same-origin API paths", async () => {
+    const sendRequest = vi.fn<typeof fetch>(async () => send(meta));
+    const client = makeClient("synthetic-operator-token-only", undefined, sendRequest, "");
+    await expect(client.get("/meta", Meta)).resolves.toEqual(meta);
+    expect(sendRequest).toHaveBeenCalledWith(
+      "/api/v1/meta",
+      expect.objectContaining({ redirect: "error" }),
+    );
+    await expect(client.get("//foreign.test", Meta)).rejects.toThrow("Invalid local API path");
+    expect(sendRequest).toHaveBeenCalledTimes(1);
+  });
   it("uses loopback, bearer authentication, no redirects and no stored credentials", async () => {
     const sendRequest = vi.fn<typeof fetch>(async () => send(meta));
     const api = makeClient(

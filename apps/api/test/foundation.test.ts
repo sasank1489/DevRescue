@@ -76,6 +76,42 @@ describe("database", () => {
 });
 
 describe("API", () => {
+  it("only allows the configured public host on the external API surface", async () => {
+    const publicOrigin = "https://192.0.2.42";
+    const publicHost = "192.0.2.42";
+    const env = {
+      NODE_ENV: "production",
+      DATABASE_PATH: join(folder, "test.sqlite"),
+      OPERATOR_TOKEN: operator,
+      DEMO_TOKEN: demo,
+      LOG_LEVEL: "silent",
+      DEVRESCUE_PUBLIC_ORIGIN: publicOrigin,
+    };
+    expect(() => loadConfig({ ...env, DEVRESCUE_PUBLIC_ORIGIN: "http://192.0.2.42" })).toThrow();
+    const cloud = request(createApp(loadConfig(env), () => database));
+    await cloud.get("/api/v1/meta").set("Host", publicHost).expect(401);
+    await cloud.get("/api/v1/meta").set("Host", "192.0.2.43").expect(403);
+    await cloud
+      .get("/api/v1/meta")
+      .set({ Host: publicHost, Origin: publicOrigin, Authorization: "Bearer " + operator })
+      .expect(200);
+    await cloud
+      .post("/api/v1/demo/activate")
+      .set({ Host: publicHost, Origin: origin, Authorization: "Bearer " + operator })
+      .expect(403);
+    await cloud
+      .post("/api/v1/demo/activate")
+      .set({ Host: publicHost, Authorization: "Bearer " + operator })
+      .expect(403);
+    await cloud
+      .get("/internal/v1/runtime")
+      .set({ Host: publicHost, Authorization: "Bearer " + demo })
+      .expect(403);
+    await cloud
+      .get("/internal/v1/runtime")
+      .set({ Host: host, Authorization: "Bearer " + demo })
+      .expect(503);
+  });
   it("reports liveness and fails readiness before initialization", async () => {
     const live = await api().get("/api/v1/health/live").set("Host", host).expect(200);
     expect(live.body.requestId).toBe(live.headers["x-request-id"]);
@@ -186,49 +222,65 @@ describe("API", () => {
     expect(res.body.error.code).toBe("INTERNAL_ERROR");
     expect(res.text).not.toContain("secret-canary");
   });
-  it("authenticates Socket.IO and sends only the ready event", async () => {
-    const server = createServer();
-    server.listen(0, "127.0.0.1");
-    await once(server, "listening");
-    const address = server.address();
-    if (!address || typeof address === "string")
-      throw new Error("Socket test listener unavailable");
-    const io = attachSocket(server, { ...config(), API_PORT: address.port }, () => true);
-    const url = "http://127.0.0.1:" + address.port;
-    const valid = connect(url, {
-      auth: { token: operator },
-      extraHeaders: { Origin: origin },
-      reconnection: false,
-      autoConnect: false,
-    });
-    const wrong = connect(url, {
-      auth: { token: demo },
-      extraHeaders: { Origin: origin },
-      reconnection: false,
-      autoConnect: false,
-    });
-    const foreign = connect(url, {
-      auth: { token: operator },
-      extraHeaders: { Origin: "http://other.test" },
-      transports: ["websocket"],
-      reconnection: false,
-      autoConnect: false,
-    });
-    try {
-      const ready = new Promise((resolve) => valid.once("sync.ready", resolve));
-      const denied = new Promise((resolve) => wrong.once("connect_error", resolve));
-      const blocked = new Promise((resolve) => foreign.once("connect_error", resolve));
-      valid.connect();
-      wrong.connect();
-      foreign.connect();
-      await expect(ready).resolves.toEqual({ protocolVersion: 1 });
-      await expect(denied).resolves.toMatchObject({ message: "Authentication required" });
-      await expect(blocked).resolves.toBeInstanceOf(Error);
-    } finally {
-      valid.close();
-      wrong.close();
-      foreign.close();
-      await io.close();
-    }
-  });
+  it.each([false, true])(
+    "authenticates Socket.IO and sends only the ready event (cloud=%s)",
+    async (cloud) => {
+      const server = createServer();
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      const address = server.address();
+      if (!address || typeof address === "string")
+        throw new Error("Socket test listener unavailable");
+      const publicOrigin = "https://192.0.2.42";
+      const io = attachSocket(
+        server,
+        {
+          ...config(),
+          API_PORT: address.port,
+          ...(cloud ? { DEVRESCUE_PUBLIC_ORIGIN: publicOrigin, WEB_ORIGIN: publicOrigin } : {}),
+        },
+        () => true,
+      );
+      const url = "http://127.0.0.1:" + address.port;
+      const headers = cloud ? { Host: "192.0.2.42", Origin: publicOrigin } : { Origin: origin };
+      const transports = cloud ? ["websocket"] : undefined;
+      const valid = connect(url, {
+        auth: { token: operator },
+        extraHeaders: headers,
+        transports,
+        reconnection: false,
+        autoConnect: false,
+      });
+      const wrong = connect(url, {
+        auth: { token: demo },
+        extraHeaders: headers,
+        transports,
+        reconnection: false,
+        autoConnect: false,
+      });
+      const foreign = connect(url, {
+        auth: { token: operator },
+        extraHeaders: { ...headers, Origin: "http://other.test" },
+        transports: ["websocket"],
+        reconnection: false,
+        autoConnect: false,
+      });
+      try {
+        const ready = new Promise((resolve) => valid.once("sync.ready", resolve));
+        const denied = new Promise((resolve) => wrong.once("connect_error", resolve));
+        const blocked = new Promise((resolve) => foreign.once("connect_error", resolve));
+        valid.connect();
+        wrong.connect();
+        foreign.connect();
+        await expect(ready).resolves.toEqual({ protocolVersion: 1 });
+        await expect(denied).resolves.toMatchObject({ message: "Authentication required" });
+        await expect(blocked).resolves.toBeInstanceOf(Error);
+      } finally {
+        valid.close();
+        wrong.close();
+        foreign.close();
+        await io.close();
+      }
+    },
+  );
 });

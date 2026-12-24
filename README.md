@@ -1,5 +1,7 @@
 # DevRescue
 
+For the separate EC2 readiness branch, see the [single-instance AWS runbook](docs/aws-deployment.md) and [live AI verification](docs/live-ai-verification.md).
+
 **Detect a failing service, test a recovery in isolation, and verify the result after approval.**
 
 DevRescue is a local incident-response tool for solo developers and small teams. It connects health probes, correlated logs, a proposed configuration change, sandbox results, and the operator's decision in one incident timeline.

@@ -2,13 +2,16 @@ import type { IncomingMessage, Server as HttpServer, ServerResponse } from "node
 import { Server } from "socket.io";
 import type { ServerEvents } from "@devrescue/contracts";
 import type { Config } from "./config.js";
+import { isLocalApiHost, isPublicApiHost } from "./config.js";
 import { matchesToken } from "./security.js";
 
 const ENGINE_CLIENT_LIMIT = 24;
 
 export function attachSocket(server: HttpServer, config: Config, ready: () => boolean) {
   const allowed = (req: IncomingMessage) =>
-    req.headers.host === "127.0.0.1:" + config.API_PORT && req.headers.origin === config.WEB_ORIGIN;
+    (config.DEVRESCUE_PUBLIC_ORIGIN
+      ? isPublicApiHost(req.headers.host, config)
+      : isLocalApiHost(req.headers.host, config)) && req.headers.origin === config.WEB_ORIGIN;
   const io = new Server<Record<string, never>, ServerEvents>(server, {
     cors: { origin: config.WEB_ORIGIN, methods: ["GET", "POST"] },
     connectTimeout: 5000,

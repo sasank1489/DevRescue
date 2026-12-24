@@ -1,0 +1,15 @@
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+{"started":"SCN-01","trial":1,"total":1}
+{"scenario":"SCN-01","detectionMs":1964,"durableDetectionMs":1957,"validationMs":6581,"liveOnlyFailure":false,"validation":"passed","report":{"jobId":"d56760e4-f977-4cc3-a992-e732eab9c1a9","manifestDigest":"6319a0d6a290b42af8e4507b4780f84e6e60cac0cce9bd8a69f473db1c3ffd64","baseline":{"code":"REQUEST_TIMEOUT","elapsedMs":101},"candidate":{"code":"OK","elapsedMs":402},"regression":{"code":"OK","elapsedMs":0}},"exitCode":0,"limits":{"memoryBytes":536870912,"nanoCpus":1000000000,"pids":64},"cleanup":"clean","live":{"state":"RECOVERED","appliedRevision":2,"healthySamples":3,"elapsedFromApprovalMs":2210}}
+{"started":"SCN-02","trial":1,"total":1}
+{"scenario":"SCN-02","detectionMs":1538,"durableDetectionMs":1487,"validationMs":13926,"liveOnlyFailure":false,"validation":"passed","report":{"jobId":"4840211d-7462-4aa9-9851-01fe255c4ae8","manifestDigest":"63833102d45a881aba652fec7c18cf5eb411af23f427d084d778ef36cd3c88d6","baseline":{"code":"READINESS_MISCONFIGURED","elapsedMs":0},"candidate":{"code":"OK","elapsedMs":0},"regression":{"code":"OK","elapsedMs":0}},"exitCode":0,"limits":{"memoryBytes":536870912,"nanoCpus":1000000000,"pids":64},"cleanup":"clean","live":{"state":"RECOVERED","appliedRevision":5,"healthySamples":3,"elapsedFromApprovalMs":1717}}
+{"started":"SCN-03","trial":1,"total":1}
+{"scenario":"SCN-03","detectionMs":1946,"durableDetectionMs":1836,"validationMs":9639,"liveOnlyFailure":false,"validation":"failed","report":{"jobId":"19b09fd2-7816-41e4-8cd6-985b868b27e8","manifestDigest":"d56117d863d326335dbe580af878e82c167b183e6407c63497b9bddca38cec1e","baseline":{"code":"REQUEST_TIMEOUT","elapsedMs":101},"candidate":{"code":"REQUEST_TIMEOUT","elapsedMs":201},"regression":{"code":"OK","elapsedMs":0}},"exitCode":0,"limits":{"memoryBytes":536870912,"nanoCpus":1000000000,"pids":64},"cleanup":"clean","live":{"approvalRejected":true,"unchangedRevision":7}}
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+API and demo restart preserved runtime revision, incident evidence, timeline and fixture cache.
+API listening on http://127.0.0.1:43911
+Demo listening on http://127.0.0.1:43912
+{"scenario":"SCN-01","detectionMs":1806,"durableDetectionMs":1793,"validationMs":11425,"liveOnlyFailure":true,"validation":"passed","report":{"jobId":"54d85870-d5de-4da6-a499-f7d13fd9a03b","manifestDigest":"cb11234949aefa5eb100c3d83e2fdf001e4636a18f373252f238f01b5197df03","baseline":{"code":"REQUEST_TIMEOUT","elapsedMs":101},"candidate":{"code":"OK","elapsedMs":401},"regression":{"code":"OK","elapsedMs":0}},"exitCode":0,"limits":{"memoryBytes":536870912,"nanoCpus":1000000000,"pids":64},"cleanup":"clean","live":{"state":"ROLLBACK_COMPLETE","appliedRevision":2,"restoredRevision":3,"configuration":"restored","health":"unhealthy","elapsedFromApprovalMs":40159}}
+Docker-assisted recovery smoke passed.

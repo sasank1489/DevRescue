@@ -1,0 +1,22 @@
+[Unit]
+Description=DevRescue synthetic target
+After=devrescue-api.service
+PartOf=devrescue.target
+
+[Service]
+User=devrescue-demo
+Group=devrescue-demo
+WorkingDirectory=/opt/devrescue/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/devrescue/demo.env
+ExecStart=/opt/node/bin/node --max-old-space-size=128 apps/demo/dist/main.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=300
